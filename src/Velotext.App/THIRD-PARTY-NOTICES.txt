@@ -10,7 +10,7 @@ zlib-ng and msquic); they are in DOTNET-THIRD-PARTY-NOTICES.TXT next to this fil
 
 ==============================================================================
 Velopack (Velopack.dll, Update.exe, the launcher and Setup.exe)
-Version: 1.2.158
+Version: 1.2.161
 License: MIT
 Project: https://github.com/velopack/velopack
 ==============================================================================
@@ -38,7 +38,7 @@ DEALINGS IN THE SOFTWARE.
 
 ==============================================================================
 AngleSharp
-Version: 1.10.5
+Version: 1.11.0
 License: MIT
 Project: https://github.com/AngleSharp/AngleSharp
 ==============================================================================
@@ -117,7 +117,7 @@ SOFTWARE.
 
 ==============================================================================
 Serilog, Serilog.Extensions.Logging, Serilog.Sinks.File
-Version: 4.4.0, 10.0.0, 7.0.0
+Version: 4.4.0, 11.0.0, 7.0.0
 License: Apache-2.0
 Project: https://github.com/serilog/serilog, https://github.com/serilog/serilog-extensions-logging, https://github.com/serilog/serilog-sinks-file
 ==============================================================================
@@ -315,10 +315,11 @@ third-party archives.
    limitations under the License.
 
 ==============================================================================
-.NET runtime and Microsoft.Extensions libraries (Microsoft.Extensions.Logging, Microsoft.Extensions.Logging.Abstractions,
-Microsoft.Extensions.DependencyInjection, Microsoft.Extensions.DependencyInjection.Abstractions,
-Microsoft.Extensions.Options, Microsoft.Extensions.Primitives)
-Version: 10.0.12
+.NET runtime (10.0.12) and Microsoft.Extensions / System.Diagnostics libraries (Microsoft.Extensions.Logging,
+Microsoft.Extensions.Logging.Abstractions, Microsoft.Extensions.DependencyInjection,
+Microsoft.Extensions.DependencyInjection.Abstractions, Microsoft.Extensions.Options,
+Microsoft.Extensions.Primitives, System.Diagnostics.DiagnosticSource)
+Version: 10.0.12 (runtime), 11.0.0 (libraries)
 License: MIT
 Project: https://github.com/dotnet/runtime
 ==============================================================================
