@@ -38,7 +38,7 @@ DEALINGS IN THE SOFTWARE.
 
 ==============================================================================
 AngleSharp
-Version: 1.8.2
+Version: 1.10.5
 License: MIT
 Project: https://github.com/AngleSharp/AngleSharp
 ==============================================================================
