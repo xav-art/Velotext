@@ -1,4 +1,4 @@
-<!-- Velotext: application definition. Theme dictionaries (Fluent, warm palette, shared styles) are added by ThemeService at start-up. -->
+<!-- Velotext: application definition. Theme dictionaries (Fluent, space palette, shared styles) are added by ThemeService at start-up. -->
 <Application x:Class="Velotext.App.App"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"

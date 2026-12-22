@@ -3,6 +3,7 @@
 
 using System.Globalization;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Data;
 
 namespace Velotext.App.Views;
@@ -53,4 +54,25 @@ public sealed class EnumIndexConverter : IValueConverter
         var enumType = Nullable.GetUnderlyingType(targetType) ?? targetType;
         return value is int index && index >= 0 ? Enum.ToObject(enumType, index) : Binding.DoNothing;
     }
+}
+
+/// <summary>Converts a list row to the left margin of its content: 16 px for each folder above it.</summary>
+public sealed class TreeIndentConverter : IValueConverter
+{
+    private const double IndentPerLevel = 16;
+
+    /// <inheritdoc />
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+    {
+        var depth = 0;
+        for (var item = value as DependencyObject; item is not null && ItemsControl.ItemsControlFromItemContainer(item) is TreeViewItem parent; item = parent)
+        {
+            depth++;
+        }
+
+        return new Thickness(4 + (depth * IndentPerLevel), 0, 0, 0);
+    }
+
+    /// <inheritdoc />
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
 }

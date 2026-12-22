@@ -1,0 +1,46 @@
+<!-- Velotext: high contrast palette: every role uses a Windows system colour, and the planet drawing disappears into the background. The Fluent theme supplies its own high contrast controls. -->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+  <SolidColorBrush x:Key="Velotext.Bg" Color="{x:Static SystemColors.WindowColor}" />
+  <SolidColorBrush x:Key="Velotext.Surface" Color="{x:Static SystemColors.WindowColor}" />
+  <SolidColorBrush x:Key="Velotext.Raised" Color="{x:Static SystemColors.WindowColor}" />
+  <SolidColorBrush x:Key="Velotext.Hover" Color="{x:Static SystemColors.WindowColor}" />
+  <SolidColorBrush x:Key="Velotext.RaisedHover" Color="{x:Static SystemColors.WindowColor}" />
+  <SolidColorBrush x:Key="Velotext.Pressed" Color="{x:Static SystemColors.WindowColor}" />
+  <SolidColorBrush x:Key="Velotext.StrokeSubtle" Color="{x:Static SystemColors.WindowTextColor}" />
+  <SolidColorBrush x:Key="Velotext.StrokeStrong" Color="{x:Static SystemColors.WindowTextColor}" />
+  <SolidColorBrush x:Key="Velotext.Text" Color="{x:Static SystemColors.WindowTextColor}" />
+  <SolidColorBrush x:Key="Velotext.TextMuted" Color="{x:Static SystemColors.WindowTextColor}" />
+  <SolidColorBrush x:Key="Velotext.TextDisabled" Color="{x:Static SystemColors.GrayTextColor}" />
+  <SolidColorBrush x:Key="Velotext.Action" Color="{x:Static SystemColors.HighlightColor}" />
+  <SolidColorBrush x:Key="Velotext.ActionHover" Color="{x:Static SystemColors.HighlightColor}" />
+  <SolidColorBrush x:Key="Velotext.ActionPressed" Color="{x:Static SystemColors.HighlightColor}" />
+  <SolidColorBrush x:Key="Velotext.OnAction" Color="{x:Static SystemColors.HighlightTextColor}" />
+  <SolidColorBrush x:Key="Velotext.Mark" Color="{x:Static SystemColors.WindowTextColor}" />
+  <SolidColorBrush x:Key="Velotext.OnMark" Color="{x:Static SystemColors.WindowColor}" />
+  <SolidColorBrush x:Key="Velotext.Selected" Color="{x:Static SystemColors.HighlightColor}" />
+  <SolidColorBrush x:Key="Velotext.SelectedBar" Color="{x:Static SystemColors.HighlightColor}" />
+  <SolidColorBrush x:Key="Velotext.OnSelected" Color="{x:Static SystemColors.HighlightTextColor}" />
+  <SolidColorBrush x:Key="Velotext.OnSelectedMuted" Color="{x:Static SystemColors.HighlightTextColor}" />
+  <SolidColorBrush x:Key="Velotext.OnSelectedErr" Color="{x:Static SystemColors.HighlightTextColor}" />
+  <SolidColorBrush x:Key="Velotext.OnSelectedWarn" Color="{x:Static SystemColors.HighlightTextColor}" />
+  <SolidColorBrush x:Key="Velotext.DropLine" Color="{x:Static SystemColors.HighlightColor}" />
+  <SolidColorBrush x:Key="Velotext.Focus" Color="{x:Static SystemColors.HighlightColor}" />
+  <SolidColorBrush x:Key="Velotext.FocusOnSelected" Color="{x:Static SystemColors.HighlightTextColor}" />
+  <SolidColorBrush x:Key="Velotext.Ok" Color="{x:Static SystemColors.WindowTextColor}" />
+  <SolidColorBrush x:Key="Velotext.Warn" Color="{x:Static SystemColors.WindowTextColor}" />
+  <SolidColorBrush x:Key="Velotext.Err" Color="{x:Static SystemColors.WindowTextColor}" />
+  <SolidColorBrush x:Key="Velotext.Info" Color="{x:Static SystemColors.WindowTextColor}" />
+  <SolidColorBrush x:Key="Velotext.PlanetFar" Color="{x:Static SystemColors.WindowColor}" />
+  <SolidColorBrush x:Key="Velotext.PlanetNear" Color="{x:Static SystemColors.WindowColor}" />
+  <SolidColorBrush x:Key="Velotext.Orbit" Color="{x:Static SystemColors.WindowColor}" />
+  <SolidColorBrush x:Key="Velotext.Moon" Color="{x:Static SystemColors.WindowColor}" />
+  <SolidColorBrush x:Key="Velotext.BandSky" Color="{x:Static SystemColors.WindowColor}" />
+  <SolidColorBrush x:Key="Velotext.BandPlanetFar" Color="{x:Static SystemColors.WindowColor}" />
+  <SolidColorBrush x:Key="Velotext.BandPlanetNear" Color="{x:Static SystemColors.WindowColor}" />
+  <SolidColorBrush x:Key="Velotext.BandOrbit" Color="{x:Static SystemColors.WindowColor}" />
+  <SolidColorBrush x:Key="Velotext.BandText" Color="{x:Static SystemColors.WindowTextColor}" />
+  <SolidColorBrush x:Key="Velotext.BandMuted" Color="{x:Static SystemColors.WindowTextColor}" />
+  <SolidColorBrush x:Key="Velotext.BandMoon" Color="{x:Static SystemColors.WindowColor}" />
+</ResourceDictionary>

@@ -24,7 +24,7 @@
     </Style>
     <Style x:Key="FieldLabel" TargetType="TextBlock">
       <Setter Property="Margin" Value="0,0,0,4" />
-      <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource Velotext.TextMuted}" />
     </Style>
   </Window.Resources>
   <ScrollViewer VerticalScrollBarVisibility="Auto">
@@ -39,7 +39,7 @@
       <TextBlock Style="{StaticResource Velotext.Hint}" Margin="28,0,0,8"
                  Text="Works for triggers that expand immediately and for hotkeys. It does not work in terminal windows." />
       <TextBlock Style="{StaticResource FieldLabel}" Text="Pause hotkey" Margin="0,8,0,4" />
-      <editing:HotkeyBox Gesture="{Binding PauseHotkey}" Width="260" HorizontalAlignment="Left" Padding="12,4" AutomationProperties.Name="Pause hotkey" />
+      <editing:HotkeyBox Gesture="{Binding PauseHotkey}" VerticalContentAlignment="Center" Width="260" HorizontalAlignment="Left" Padding="12,4" AutomationProperties.Name="Pause hotkey" />
       <TextBlock Style="{StaticResource Velotext.Hint}" Text="Press a key combination with Ctrl, Alt or Win, or press a key from F1 to F24. To clear it, press Backspace." Margin="0,4,0,0" />
       <TextBlock Text="{Binding PauseHotkeyProblem}" Margin="0,6,0,0" Foreground="{DynamicResource Velotext.Err}" TextWrapping="Wrap"
                  Visibility="{Binding PauseHotkeyProblem, Converter={StaticResource VisibleWhenSet}}" />
@@ -90,7 +90,7 @@
                  Text="Velotext puts your clipboard back as soon as the app has read the phrase. If the app does not confirm within this time, Velotext shows a notice and keeps the phrase on the clipboard for up to 10 seconds. Increase it only when phrases arrive incomplete in a slow app." />
 
       <TextBlock Style="{StaticResource Heading}" Text="Data" />
-      <TextBlock Text="{Binding DataDirectory}" TextWrapping="Wrap" Margin="0,0,0,10" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+      <TextBlock Text="{Binding DataDirectory}" TextWrapping="Wrap" Margin="0,0,0,10" Foreground="{DynamicResource Velotext.TextMuted}" />
       <WrapPanel>
         <Button Content="Open data folder" Command="{Binding OpenDataFolderCommand}" Margin="0,0,8,8" />
         <Button Content="Restore a backup" Command="{Binding RestoreBackupCommand}" Margin="0,0,8,8" />

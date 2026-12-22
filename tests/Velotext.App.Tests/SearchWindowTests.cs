@@ -53,7 +53,7 @@ public sealed class SearchWindowTests : IDisposable
         using var themeService = new ThemeService(Application.Current);
         themeService.Apply(AppTheme.Dark);
         using var vm = _env.CreateMainViewModel();
-        var window = new MainWindow(vm) { Left = -20000, Top = -20000, ShowActivated = false, Width = 1120, Height = 740 };
+        var window = new MainWindow(vm) { WindowStartupLocation = WindowStartupLocation.Manual, Left = -20000, Top = -20000, ShowActivated = false, Width = 1120, Height = 740 };
         window.Show();
         Settle(window);
         try
@@ -180,6 +180,7 @@ public sealed class SearchWindowTests : IDisposable
 
         var row = Assert.Single(Rows(window.Tree), r => ReferenceEquals(r.DataContext, target));
         Assert.True(row.IsSelected);
+        Assert.Same(target, vm.SelectedNode);
         Assert.InRange(Rows(window.Tree).Count, 5, MostRowsOnScreen);
     });
 
@@ -209,6 +210,7 @@ public sealed class SearchWindowTests : IDisposable
         Settle(window);
 
         Assert.Equal("Reply 3-6", vm.EditorPhrase?.Description);
+        vm.CommitNow(); // the total follows the saved library
         Assert.Equal("149 of 299 phrases", vm.PhraseCountText);
     });
 

@@ -16,9 +16,27 @@ internal static class WpfThread
 {
     private static readonly Lazy<Dispatcher> s_dispatcher = new(Start);
 
-    public static void Run(Action action) => s_dispatcher.Value.Invoke(action);
+    /// <summary>
+    /// One test at a time. A test that lets the window finish its layout also runs other queued work, so without
+    /// this a second test could change the theme in the middle of the first one.
+    /// </summary>
+    private static readonly Lock s_turn = new();
 
-    public static T Run<T>(Func<T> func) => s_dispatcher.Value.Invoke(func);
+    public static void Run(Action action)
+    {
+        lock (s_turn)
+        {
+            s_dispatcher.Value.Invoke(action);
+        }
+    }
+
+    public static T Run<T>(Func<T> func)
+    {
+        lock (s_turn)
+        {
+            return s_dispatcher.Value.Invoke(func);
+        }
+    }
 
     private static Dispatcher Start()
     {

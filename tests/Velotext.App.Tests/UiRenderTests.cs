@@ -66,7 +66,7 @@ public sealed class UiRenderTests : IDisposable
             using var themeService = new ThemeService(Application.Current);
             themeService.Apply(theme);
             using var vm = _env.CreateMainViewModel();
-            var window = new MainWindow(vm) { Left = -20000, Top = -20000, ShowActivated = false, Width = 1120, Height = 740 };
+            var window = new MainWindow(vm) { WindowStartupLocation = WindowStartupLocation.Manual, Left = -20000, Top = -20000, ShowActivated = false, Width = 1120, Height = 740 };
             window.Show();
             try
             {
@@ -84,6 +84,20 @@ public sealed class UiRenderTests : IDisposable
                 vm.SelectedNode = vm.MostUsed;
                 Assert.True(vm.Dashboard.HasUsage);
                 Snapshot(window, $"main-{theme}-dashboard");
+
+                vm.SelectedNode = vm.TreeRoots.OfType<FolderViewModel>().First();
+                Assert.False(vm.IsEmptyEditorVisible);
+                Snapshot(window, $"main-{theme}-folder");
+
+                (window.Width, window.Height) = (760, 480);
+                vm.SelectedNode = null;
+                Snapshot(window, $"small-{theme}-empty");
+                Assert.False(window.ShowsHorizon);
+                vm.SelectedNode = vm.MostUsed;
+                Snapshot(window, $"small-{theme}-dashboard");
+                vm.SelectedNode = phrase;
+                Snapshot(window, $"small-{theme}-phrase");
+                (window.Width, window.Height) = (1120, 740);
 
                 vm.SearchText = "no such phrase";
                 vm.Banner = "The phrase file was damaged. Velotext loaded your most recent backup.";
@@ -115,7 +129,7 @@ public sealed class UiRenderTests : IDisposable
                 _env.Library,
                 _env.Dialogs,
                 new SettingsActions(@"C:\Apps\Velotext.exe", _env.Directory, _env.Paths.LogDirectory, _ => { }, _ => { }, _ => { }, _ => null, file => opened = file));
-            var window = new SettingsWindow(vm) { Left = -20000, Top = -20000, ShowActivated = false };
+            var window = new SettingsWindow(vm) { WindowStartupLocation = WindowStartupLocation.Manual, Left = -20000, Top = -20000, ShowActivated = false };
             window.Show();
             try
             {
@@ -173,7 +187,7 @@ public sealed class UiRenderTests : IDisposable
         using var vm = _env.CreateMainViewModel();
         var phrase = vm.TreeRoots.OfType<FolderViewModel>().First().Children.OfType<PhraseViewModel>().First();
         vm.SelectedNode = phrase;
-        var window = new MainWindow(vm) { Left = -20000, Top = -20000, ShowActivated = false, Width = 1120, Height = 740 };
+        var window = new MainWindow(vm) { WindowStartupLocation = WindowStartupLocation.Manual, Left = -20000, Top = -20000, ShowActivated = false, Width = 1120, Height = 740 };
         window.Show();
         window.UpdateLayout();
         WindowSnapshot.Pump();

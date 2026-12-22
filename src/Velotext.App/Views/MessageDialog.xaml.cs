@@ -113,6 +113,13 @@ public sealed partial class MessageDialog : Window
         return dialog.ShowDialog() == true ? dialog.InputBox.Text.Trim() : null;
     }
 
+    /// <inheritdoc />
+    protected override void OnSourceInitialized(EventArgs e)
+    {
+        base.OnSourceInitialized(e);
+        WindowCaption.Apply(this);
+    }
+
     private void OnConfirm(object sender, RoutedEventArgs e) => DialogResult = true;
 
     private void OnChoiceDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)

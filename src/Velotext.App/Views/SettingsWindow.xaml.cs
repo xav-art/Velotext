@@ -19,5 +19,12 @@ public sealed partial class SettingsWindow : Window
         DataContext = _viewModel = viewModel ?? throw new ArgumentNullException(nameof(viewModel));
     }
 
+    /// <inheritdoc />
+    protected override void OnSourceInitialized(EventArgs e)
+    {
+        base.OnSourceInitialized(e);
+        WindowCaption.Apply(this);
+    }
+
     private void OnFontPickerUsed(object sender, EventArgs e) => _viewModel.LoadFontNames();
 }

@@ -823,15 +823,16 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     partial void OnSelectedNodeChanged(TreeNodeViewModel? oldValue, TreeNodeViewModel? newValue)
     {
+        // The new node first: the list then never reports "nothing selected" in between.
+        if (newValue is not null)
+        {
+            newValue.IsSelected = true;
+        }
+
         // A node without a row (hidden by a search, or scrolled away) has no list item that clears its flag.
         if (oldValue is not null)
         {
             oldValue.IsSelected = false;
-        }
-
-        if (newValue is not null)
-        {
-            newValue.IsSelected = true;
         }
 
         EditorPhrase = newValue switch

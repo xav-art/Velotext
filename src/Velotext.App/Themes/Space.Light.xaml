@@ -1,0 +1,226 @@
+<!-- Velotext: light space palette (the same roles as the dark one). Text has 4.5:1 or more; marks and borders have 3:1 or more. -->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <Color x:Key="Velotext.BgColor">#D3D9D4</Color>
+  <Color x:Key="Velotext.SurfaceColor">#EEF1EE</Color>
+  <Color x:Key="Velotext.RaisedColor">#FFFFFF</Color>
+  <Color x:Key="Velotext.HoverColor">#C6CEC9</Color>
+  <Color x:Key="Velotext.RaisedHoverColor">#EEF1EE</Color>
+  <Color x:Key="Velotext.PressedColor">#B3BDB7</Color>
+  <Color x:Key="Velotext.StrokeSubtleColor">#B3BDB7</Color>
+  <Color x:Key="Velotext.StrokeStrongColor">#4B5F64</Color>
+  <Color x:Key="Velotext.TextColor">#212A31</Color>
+  <Color x:Key="Velotext.TextMutedColor">#465A5F</Color>
+  <Color x:Key="Velotext.TextDisabledColor">#76878B</Color>
+  <Color x:Key="Velotext.ActionColor">#124E66</Color>
+  <Color x:Key="Velotext.ActionHoverColor">#186080</Color>
+  <Color x:Key="Velotext.ActionPressedColor">#0C3A4C</Color>
+  <Color x:Key="Velotext.OnActionColor">#EEF1EE</Color>
+  <Color x:Key="Velotext.MarkColor">#124E66</Color>
+  <Color x:Key="Velotext.OnMarkColor">#EEF1EE</Color>
+  <Color x:Key="Velotext.SelectedColor">#124E66</Color>
+  <Color x:Key="Velotext.SelectedBarColor">#124E66</Color>
+  <Color x:Key="Velotext.OnSelectedColor">#EEF1EE</Color>
+  <Color x:Key="Velotext.OnSelectedMutedColor">#D3D9D4</Color>
+  <Color x:Key="Velotext.OnSelectedErrColor">#F0899A</Color>
+  <Color x:Key="Velotext.OnSelectedWarnColor">#E6C86E</Color>
+  <Color x:Key="Velotext.DropLineColor">#66AFC8</Color>
+  <Color x:Key="Velotext.FocusColor">#8F4622</Color>
+  <Color x:Key="Velotext.FocusOnSelectedColor">#E0A07A</Color>
+  <Color x:Key="Velotext.OkColor">#1A6153</Color>
+  <Color x:Key="Velotext.WarnColor">#6B490C</Color>
+  <Color x:Key="Velotext.ErrColor">#A3263F</Color>
+  <Color x:Key="Velotext.InfoColor">#124E66</Color>
+  <Color x:Key="Velotext.PlanetFarColor">#C6CEC9</Color>
+  <Color x:Key="Velotext.PlanetNearColor">#B3BDB7</Color>
+  <Color x:Key="Velotext.OrbitColor">#B3BDB7</Color>
+  <Color x:Key="Velotext.MoonColor">#8F4622</Color>
+  <Color x:Key="Velotext.BandSkyColor">#161C21</Color>
+  <Color x:Key="Velotext.BandPlanetFarColor">#124E66</Color>
+  <Color x:Key="Velotext.BandPlanetNearColor">#0C3A4C</Color>
+  <Color x:Key="Velotext.BandOrbitColor">#3D4A55</Color>
+  <Color x:Key="Velotext.BandTextColor">#EEF1EE</Color>
+  <Color x:Key="Velotext.BandMutedColor">#D3D9D4</Color>
+  <Color x:Key="Velotext.BandMoonColor">#E0A07A</Color>
+
+  <SolidColorBrush x:Key="Velotext.Bg" Color="{StaticResource Velotext.BgColor}" />
+  <SolidColorBrush x:Key="Velotext.Surface" Color="{StaticResource Velotext.SurfaceColor}" />
+  <SolidColorBrush x:Key="Velotext.Raised" Color="{StaticResource Velotext.RaisedColor}" />
+  <SolidColorBrush x:Key="Velotext.Hover" Color="{StaticResource Velotext.HoverColor}" />
+  <SolidColorBrush x:Key="Velotext.RaisedHover" Color="{StaticResource Velotext.RaisedHoverColor}" />
+  <SolidColorBrush x:Key="Velotext.Pressed" Color="{StaticResource Velotext.PressedColor}" />
+  <SolidColorBrush x:Key="Velotext.StrokeSubtle" Color="{StaticResource Velotext.StrokeSubtleColor}" />
+  <SolidColorBrush x:Key="Velotext.StrokeStrong" Color="{StaticResource Velotext.StrokeStrongColor}" />
+  <SolidColorBrush x:Key="Velotext.Text" Color="{StaticResource Velotext.TextColor}" />
+  <SolidColorBrush x:Key="Velotext.TextMuted" Color="{StaticResource Velotext.TextMutedColor}" />
+  <SolidColorBrush x:Key="Velotext.TextDisabled" Color="{StaticResource Velotext.TextDisabledColor}" />
+  <SolidColorBrush x:Key="Velotext.Action" Color="{StaticResource Velotext.ActionColor}" />
+  <SolidColorBrush x:Key="Velotext.ActionHover" Color="{StaticResource Velotext.ActionHoverColor}" />
+  <SolidColorBrush x:Key="Velotext.ActionPressed" Color="{StaticResource Velotext.ActionPressedColor}" />
+  <SolidColorBrush x:Key="Velotext.OnAction" Color="{StaticResource Velotext.OnActionColor}" />
+  <SolidColorBrush x:Key="Velotext.Mark" Color="{StaticResource Velotext.MarkColor}" />
+  <SolidColorBrush x:Key="Velotext.OnMark" Color="{StaticResource Velotext.OnMarkColor}" />
+  <SolidColorBrush x:Key="Velotext.Selected" Color="{StaticResource Velotext.SelectedColor}" />
+  <SolidColorBrush x:Key="Velotext.SelectedBar" Color="{StaticResource Velotext.SelectedBarColor}" />
+  <SolidColorBrush x:Key="Velotext.OnSelected" Color="{StaticResource Velotext.OnSelectedColor}" />
+  <SolidColorBrush x:Key="Velotext.OnSelectedMuted" Color="{StaticResource Velotext.OnSelectedMutedColor}" />
+  <SolidColorBrush x:Key="Velotext.OnSelectedErr" Color="{StaticResource Velotext.OnSelectedErrColor}" />
+  <SolidColorBrush x:Key="Velotext.OnSelectedWarn" Color="{StaticResource Velotext.OnSelectedWarnColor}" />
+  <SolidColorBrush x:Key="Velotext.DropLine" Color="{StaticResource Velotext.DropLineColor}" />
+  <SolidColorBrush x:Key="Velotext.Focus" Color="{StaticResource Velotext.FocusColor}" />
+  <SolidColorBrush x:Key="Velotext.FocusOnSelected" Color="{StaticResource Velotext.FocusOnSelectedColor}" />
+  <SolidColorBrush x:Key="Velotext.Ok" Color="{StaticResource Velotext.OkColor}" />
+  <SolidColorBrush x:Key="Velotext.Warn" Color="{StaticResource Velotext.WarnColor}" />
+  <SolidColorBrush x:Key="Velotext.Err" Color="{StaticResource Velotext.ErrColor}" />
+  <SolidColorBrush x:Key="Velotext.Info" Color="{StaticResource Velotext.InfoColor}" />
+  <SolidColorBrush x:Key="Velotext.PlanetFar" Color="{StaticResource Velotext.PlanetFarColor}" />
+  <SolidColorBrush x:Key="Velotext.PlanetNear" Color="{StaticResource Velotext.PlanetNearColor}" />
+  <SolidColorBrush x:Key="Velotext.Orbit" Color="{StaticResource Velotext.OrbitColor}" />
+  <SolidColorBrush x:Key="Velotext.Moon" Color="{StaticResource Velotext.MoonColor}" />
+  <SolidColorBrush x:Key="Velotext.BandSky" Color="{StaticResource Velotext.BandSkyColor}" />
+  <SolidColorBrush x:Key="Velotext.BandPlanetFar" Color="{StaticResource Velotext.BandPlanetFarColor}" />
+  <SolidColorBrush x:Key="Velotext.BandPlanetNear" Color="{StaticResource Velotext.BandPlanetNearColor}" />
+  <SolidColorBrush x:Key="Velotext.BandOrbit" Color="{StaticResource Velotext.BandOrbitColor}" />
+  <SolidColorBrush x:Key="Velotext.BandText" Color="{StaticResource Velotext.BandTextColor}" />
+  <SolidColorBrush x:Key="Velotext.BandMuted" Color="{StaticResource Velotext.BandMutedColor}" />
+  <SolidColorBrush x:Key="Velotext.BandMoon" Color="{StaticResource Velotext.BandMoonColor}" />
+
+  <!-- The Fluent theme's own brushes, so that no control shows the Windows accent colour or neutral greys. -->
+  <SolidColorBrush x:Key="ApplicationBackgroundBrush" Color="{StaticResource Velotext.BgColor}" />
+  <SolidColorBrush x:Key="SolidBackgroundFillColorBaseBrush" Color="{StaticResource Velotext.BgColor}" />
+  <SolidColorBrush x:Key="SolidBackgroundFillColorBaseAltBrush" Color="{StaticResource Velotext.BgColor}" />
+  <SolidColorBrush x:Key="SolidBackgroundFillColorSecondaryBrush" Color="{StaticResource Velotext.SurfaceColor}" />
+  <SolidColorBrush x:Key="LayerFillColorDefaultBrush" Color="{StaticResource Velotext.SurfaceColor}" />
+  <SolidColorBrush x:Key="CardBackgroundFillColorDefaultBrush" Color="{StaticResource Velotext.SurfaceColor}" />
+  <SolidColorBrush x:Key="SolidBackgroundFillColorTertiaryBrush" Color="{StaticResource Velotext.RaisedColor}" />
+  <SolidColorBrush x:Key="LayerFillColorAltBrush" Color="{StaticResource Velotext.RaisedColor}" />
+  <SolidColorBrush x:Key="CardBackgroundFillColorSecondaryBrush" Color="{StaticResource Velotext.RaisedColor}" />
+  <SolidColorBrush x:Key="ControlFillColorDefaultBrush" Color="{StaticResource Velotext.RaisedColor}" />
+  <SolidColorBrush x:Key="ControlSolidFillColorDefaultBrush" Color="{StaticResource Velotext.RaisedColor}" />
+  <SolidColorBrush x:Key="ControlFillColorInputActiveBrush" Color="{StaticResource Velotext.RaisedColor}" />
+  <SolidColorBrush x:Key="TextControlBackground" Color="{StaticResource Velotext.RaisedColor}" />
+  <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="{StaticResource Velotext.RaisedColor}" />
+  <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="{StaticResource Velotext.RaisedColor}" />
+  <SolidColorBrush x:Key="ComboBoxBackground" Color="{StaticResource Velotext.RaisedColor}" />
+  <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="{StaticResource Velotext.RaisedColor}" />
+  <SolidColorBrush x:Key="ContextMenuBackground" Color="{StaticResource Velotext.RaisedColor}" />
+  <SolidColorBrush x:Key="FlyoutBackground" Color="{StaticResource Velotext.RaisedColor}" />
+  <SolidColorBrush x:Key="ToolTipBackground" Color="{StaticResource Velotext.RaisedColor}" />
+  <SolidColorBrush x:Key="ToolTipBackgroundBrush" Color="{StaticResource Velotext.RaisedColor}" />
+  <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillUnchecked" Color="{StaticResource Velotext.RaisedColor}" />
+  <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillUncheckedPressed" Color="{StaticResource Velotext.RaisedColor}" />
+  <SolidColorBrush x:Key="SolidBackgroundFillColorQuarternaryBrush" Color="{StaticResource Velotext.RaisedHoverColor}" />
+  <SolidColorBrush x:Key="ControlFillColorSecondaryBrush" Color="{StaticResource Velotext.RaisedHoverColor}" />
+  <SolidColorBrush x:Key="ControlFillColorTertiaryBrush" Color="{StaticResource Velotext.RaisedHoverColor}" />
+  <SolidColorBrush x:Key="ControlFillColorDisabledBrush" Color="{StaticResource Velotext.RaisedHoverColor}" />
+  <SolidColorBrush x:Key="SubtleFillColorSecondaryBrush" Color="{StaticResource Velotext.RaisedHoverColor}" />
+  <SolidColorBrush x:Key="SubtleFillColorTertiaryBrush" Color="{StaticResource Velotext.RaisedHoverColor}" />
+  <SolidColorBrush x:Key="ComboBoxBackgroundPointerOver" Color="{StaticResource Velotext.RaisedHoverColor}" />
+  <SolidColorBrush x:Key="ComboBoxBackgroundPressed" Color="{StaticResource Velotext.RaisedHoverColor}" />
+  <SolidColorBrush x:Key="MenuItemBackgroundSelected" Color="{StaticResource Velotext.RaisedHoverColor}" />
+  <SolidColorBrush x:Key="ListBoxItemUnselectedBackgroundPointerOverThemeBrush" Color="{StaticResource Velotext.RaisedHoverColor}" />
+  <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillUncheckedPointerOver" Color="{StaticResource Velotext.RaisedHoverColor}" />
+  <SolidColorBrush x:Key="TextControlBackgroundDisabled" Color="{StaticResource Velotext.RaisedHoverColor}" />
+  <SolidColorBrush x:Key="CardStrokeColorDefaultBrush" Color="{StaticResource Velotext.StrokeSubtleColor}" />
+  <SolidColorBrush x:Key="CardStrokeColorDefaultSolidBrush" Color="{StaticResource Velotext.StrokeSubtleColor}" />
+  <SolidColorBrush x:Key="SurfaceStrokeColorDefaultBrush" Color="{StaticResource Velotext.StrokeSubtleColor}" />
+  <SolidColorBrush x:Key="SurfaceStrokeColorFlyoutBrush" Color="{StaticResource Velotext.StrokeSubtleColor}" />
+  <SolidColorBrush x:Key="ContextMenuBorderBrush" Color="{StaticResource Velotext.StrokeSubtleColor}" />
+  <SolidColorBrush x:Key="FlyoutBorderBrush" Color="{StaticResource Velotext.StrokeSubtleColor}" />
+  <SolidColorBrush x:Key="ToolTipBorderBrush" Color="{StaticResource Velotext.StrokeSubtleColor}" />
+  <SolidColorBrush x:Key="ComboBoxDropDownBorderBrush" Color="{StaticResource Velotext.StrokeSubtleColor}" />
+  <SolidColorBrush x:Key="DividerStrokeColorDefaultBrush" Color="{StaticResource Velotext.StrokeSubtleColor}" />
+  <SolidColorBrush x:Key="ControlStrokeColorDefaultBrush" Color="{StaticResource Velotext.StrokeStrongColor}" />
+  <SolidColorBrush x:Key="ControlStrokeColorSecondaryBrush" Color="{StaticResource Velotext.StrokeStrongColor}" />
+  <SolidColorBrush x:Key="ControlStrongStrokeColorDefaultBrush" Color="{StaticResource Velotext.StrokeStrongColor}" />
+  <SolidColorBrush x:Key="TextControlBorderBrush" Color="{StaticResource Velotext.StrokeStrongColor}" />
+  <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="{StaticResource Velotext.StrokeStrongColor}" />
+  <SolidColorBrush x:Key="TextControlElevationBorderBrush" Color="{StaticResource Velotext.StrokeStrongColor}" />
+  <SolidColorBrush x:Key="ComboBoxBorderBrush" Color="{StaticResource Velotext.StrokeStrongColor}" />
+  <SolidColorBrush x:Key="ComboBoxBorderBrushPointerOver" Color="{StaticResource Velotext.StrokeStrongColor}" />
+  <SolidColorBrush x:Key="ComboBoxBorderBrushPressed" Color="{StaticResource Velotext.StrokeStrongColor}" />
+  <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeUnchecked" Color="{StaticResource Velotext.StrokeStrongColor}" />
+  <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeUncheckedPointerOver" Color="{StaticResource Velotext.StrokeStrongColor}" />
+  <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeUncheckedPressed" Color="{StaticResource Velotext.StrokeStrongColor}" />
+  <SolidColorBrush x:Key="ScrollBarThumbFill" Color="{StaticResource Velotext.StrokeStrongColor}" />
+  <SolidColorBrush x:Key="SliderTickBarFill" Color="{StaticResource Velotext.StrokeStrongColor}" />
+  <SolidColorBrush x:Key="ControlStrongFillColorDefaultBrush" Color="{StaticResource Velotext.StrokeStrongColor}" />
+  <SolidColorBrush x:Key="ComboBoxForeground" Color="{StaticResource Velotext.TextColor}" />
+  <SolidColorBrush x:Key="ComboBoxForegroundPointerOver" Color="{StaticResource Velotext.TextColor}" />
+  <SolidColorBrush x:Key="ComboBoxForegroundPressed" Color="{StaticResource Velotext.TextColor}" />
+  <SolidColorBrush x:Key="ComboBoxForegroundFocused" Color="{StaticResource Velotext.TextColor}" />
+  <SolidColorBrush x:Key="ComboBoxDropDownForeground" Color="{StaticResource Velotext.TextColor}" />
+  <SolidColorBrush x:Key="ControlForeground" Color="{StaticResource Velotext.TextColor}" />
+  <SolidColorBrush x:Key="TextFillColorPrimaryBrush" Color="{StaticResource Velotext.TextColor}" />
+  <SolidColorBrush x:Key="ToolTipForeground" Color="{StaticResource Velotext.TextColor}" />
+  <SolidColorBrush x:Key="ToolTipForegroundBrush" Color="{StaticResource Velotext.TextColor}" />
+  <SolidColorBrush x:Key="ContextMenuForeground" Color="{StaticResource Velotext.TextColor}" />
+  <SolidColorBrush x:Key="TextControlForeground" Color="{StaticResource Velotext.TextColor}" />
+  <SolidColorBrush x:Key="TextControlForegroundFocused" Color="{StaticResource Velotext.TextColor}" />
+  <SolidColorBrush x:Key="TextControlForegroundPointerOver" Color="{StaticResource Velotext.TextColor}" />
+  <SolidColorBrush x:Key="ComboBoxItemForeground" Color="{StaticResource Velotext.TextColor}" />
+  <SolidColorBrush x:Key="ListBoxItemForeground" Color="{StaticResource Velotext.TextColor}" />
+  <SolidColorBrush x:Key="TextFillColorSecondaryBrush" Color="{StaticResource Velotext.TextMutedColor}" />
+  <SolidColorBrush x:Key="TextFillColorTertiaryBrush" Color="{StaticResource Velotext.TextMutedColor}" />
+  <SolidColorBrush x:Key="TextControlPlaceholderForeground" Color="{StaticResource Velotext.TextMutedColor}" />
+  <SolidColorBrush x:Key="ComboBoxDropDownGlyphForeground" Color="{StaticResource Velotext.TextMutedColor}" />
+  <SolidColorBrush x:Key="ComboBoxDropDownGlyphForegroundFocused" Color="{StaticResource Velotext.TextMutedColor}" />
+  <SolidColorBrush x:Key="TextFillColorDisabledBrush" Color="{StaticResource Velotext.TextDisabledColor}" />
+  <SolidColorBrush x:Key="TextControlForegroundDisabled" Color="{StaticResource Velotext.TextDisabledColor}" />
+  <SolidColorBrush x:Key="AccentFillColorDefaultBrush" Color="{StaticResource Velotext.MarkColor}" />
+  <SolidColorBrush x:Key="AccentFillColorSecondaryBrush" Color="{StaticResource Velotext.MarkColor}" />
+  <SolidColorBrush x:Key="AccentFillColorTertiaryBrush" Color="{StaticResource Velotext.MarkColor}" />
+  <SolidColorBrush x:Key="AccentTextFillColorPrimaryBrush" Color="{StaticResource Velotext.MarkColor}" />
+  <SolidColorBrush x:Key="AccentTextFillColorSecondaryBrush" Color="{StaticResource Velotext.MarkColor}" />
+  <SolidColorBrush x:Key="AccentTextFillColorTertiaryBrush" Color="{StaticResource Velotext.MarkColor}" />
+  <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillChecked" Color="{StaticResource Velotext.MarkColor}" />
+  <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillCheckedPointerOver" Color="{StaticResource Velotext.MarkColor}" />
+  <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillCheckedPressed" Color="{StaticResource Velotext.MarkColor}" />
+  <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillIndeterminate" Color="{StaticResource Velotext.MarkColor}" />
+  <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeChecked" Color="{StaticResource Velotext.MarkColor}" />
+  <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeCheckedPointerOver" Color="{StaticResource Velotext.MarkColor}" />
+  <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeCheckedPressed" Color="{StaticResource Velotext.MarkColor}" />
+  <SolidColorBrush x:Key="SliderThumbBackground" Color="{StaticResource Velotext.MarkColor}" />
+  <SolidColorBrush x:Key="SliderThumbBackgroundPointerOver" Color="{StaticResource Velotext.MarkColor}" />
+  <SolidColorBrush x:Key="SliderTrackFill" Color="{StaticResource Velotext.MarkColor}" />
+  <SolidColorBrush x:Key="SliderTrackFillPointerOver" Color="{StaticResource Velotext.MarkColor}" />
+  <SolidColorBrush x:Key="ComboBoxItemPillFillBrush" Color="{StaticResource Velotext.MarkColor}" />
+  <SolidColorBrush x:Key="TreeViewItemSelectionIndicatorForeground" Color="{StaticResource Velotext.MarkColor}" />
+  <SolidColorBrush x:Key="HyperlinkForeground" Color="{StaticResource Velotext.MarkColor}" />
+  <SolidColorBrush x:Key="HyperlinkForegroundDisabled" Color="{StaticResource Velotext.MarkColor}" />
+  <SolidColorBrush x:Key="HyperlinkForegroundPointerOver" Color="{StaticResource Velotext.MarkColor}" />
+  <SolidColorBrush x:Key="HyperlinkButtonForeground" Color="{StaticResource Velotext.MarkColor}" />
+  <SolidColorBrush x:Key="HyperlinkButtonForegroundPointerOver" Color="{StaticResource Velotext.MarkColor}" />
+  <SolidColorBrush x:Key="HyperlinkButtonForegroundPressed" Color="{StaticResource Velotext.MarkColor}" />
+  <SolidColorBrush x:Key="CheckBoxCheckGlyphForeground" Color="{StaticResource Velotext.OnMarkColor}" />
+  <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundPressed" Color="{StaticResource Velotext.OnMarkColor}" />
+  <SolidColorBrush x:Key="TextOnAccentFillColorPrimaryBrush" Color="{StaticResource Velotext.OnMarkColor}" />
+  <SolidColorBrush x:Key="TextOnAccentFillColorSecondaryBrush" Color="{StaticResource Velotext.OnMarkColor}" />
+  <SolidColorBrush x:Key="AccentButtonBackground" Color="{StaticResource Velotext.ActionColor}" />
+  <SolidColorBrush x:Key="AccentFillColorSelectedTextBackgroundBrush" Color="{StaticResource Velotext.ActionColor}" />
+  <SolidColorBrush x:Key="TextControlSelectionHighlightColor" Color="{StaticResource Velotext.ActionColor}" />
+  <SolidColorBrush x:Key="ToggleButtonBackgroundChecked" Color="{StaticResource Velotext.ActionColor}" />
+  <SolidColorBrush x:Key="AccentButtonBackgroundPointerOver" Color="{StaticResource Velotext.ActionHoverColor}" />
+  <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPointerOver" Color="{StaticResource Velotext.ActionHoverColor}" />
+  <SolidColorBrush x:Key="AccentButtonBackgroundPressed" Color="{StaticResource Velotext.ActionPressedColor}" />
+  <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPressed" Color="{StaticResource Velotext.ActionPressedColor}" />
+  <SolidColorBrush x:Key="AccentButtonForeground" Color="{StaticResource Velotext.OnActionColor}" />
+  <SolidColorBrush x:Key="AccentButtonForegroundPointerOver" Color="{StaticResource Velotext.OnActionColor}" />
+  <SolidColorBrush x:Key="AccentButtonForegroundPressed" Color="{StaticResource Velotext.OnActionColor}" />
+  <SolidColorBrush x:Key="ToggleButtonForegroundChecked" Color="{StaticResource Velotext.OnActionColor}" />
+  <SolidColorBrush x:Key="ToggleButtonForegroundCheckedPressed" Color="{StaticResource Velotext.OnActionColor}" />
+  <SolidColorBrush x:Key="TextOnAccentFillColorSelectedTextBrush" Color="{StaticResource Velotext.OnActionColor}" />
+  <SolidColorBrush x:Key="ListBoxItemSelectedBackgroundThemeBrush" Color="{StaticResource Velotext.SelectedColor}" />
+  <SolidColorBrush x:Key="ListBoxItemSelectedBackgroundPointerOverThemeBrush" Color="{StaticResource Velotext.SelectedColor}" />
+  <SolidColorBrush x:Key="ListBoxItemSelectedBackgroundPressedThemeBrush" Color="{StaticResource Velotext.SelectedColor}" />
+  <SolidColorBrush x:Key="ListBoxItemBackgroundSelectedPressedThemeBrush" Color="{StaticResource Velotext.SelectedColor}" />
+  <SolidColorBrush x:Key="ComboBoxItemBackgroundSelected" Color="{StaticResource Velotext.SelectedColor}" />
+  <SolidColorBrush x:Key="ListBoxItemSelectedForegroundThemeBrush" Color="{StaticResource Velotext.OnSelectedColor}" />
+  <SolidColorBrush x:Key="ComboBoxItemForegroundSelected" Color="{StaticResource Velotext.OnSelectedColor}" />
+  <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="{StaticResource Velotext.FocusColor}" />
+  <SolidColorBrush x:Key="TextControlFocusedBorderBrush" Color="{StaticResource Velotext.FocusColor}" />
+  <SolidColorBrush x:Key="TextControlElevationBorderFocusedBrush" Color="{StaticResource Velotext.FocusColor}" />
+  <SolidColorBrush x:Key="ComboBoxBorderBrushFocused" Color="{StaticResource Velotext.FocusColor}" />
+  <SolidColorBrush x:Key="KeyboardFocusBorderColorBrush" Color="{StaticResource Velotext.FocusColor}" />
+  <SolidColorBrush x:Key="FocusStrokeColorOuterBrush" Color="{StaticResource Velotext.FocusColor}" />
+</ResourceDictionary>

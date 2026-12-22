@@ -1,35 +1,43 @@
-// Velotext: applies the Fluent theme (dark, light or system) with Velotext's warm palette and accent check.
+// Velotext: applies the Fluent theme (dark, light or system) with Velotext's space palette, also in Windows high contrast.
 // Copyright (c) 2026 Velotext contributors. Licensed under the MIT License.
 
 using System.Windows;
 using System.Windows.Media;
 using Microsoft.Win32;
+using Velotext.App.Views;
 using Velotext.Core.Settings;
 
 namespace Velotext.App.Services;
 
 /// <summary>
-/// Applies the theme. The Windows Fluent theme supplies the controls and the user's accent colour;
-/// Velotext's warm palette replaces the cool neutrals. When the accent colour is too dark or too light
-/// for the background (below 3:1), a teal accent is used instead, so focus and selection stay visible.
+/// Applies the theme. The Windows Fluent theme supplies the controls; Velotext's space palette supplies every
+/// colour, so contrast does not depend on the user's accent colour. When Windows high contrast is on, the
+/// system colours are used in every theme.
 /// </summary>
 public sealed class ThemeService : IDisposable
 {
-    private static readonly Color s_fallbackDark = Color.FromRgb(0x4C, 0xC2, 0xB8);
-    private static readonly Color s_fallbackLight = Color.FromRgb(0x00, 0x78, 0x6F);
-
     private readonly Application _application;
     private ResourceDictionary? _palette;
-    private ResourceDictionary? _accent;
+    private readonly Func<bool> _highContrast;
     private ResourceDictionary? _styles;
     private AppTheme _theme;
 
     /// <summary>Creates the service for the running application.</summary>
     /// <param name="application">The WPF application.</param>
     public ThemeService(Application application)
+        : this(application, () => SystemParameters.HighContrast)
     {
+    }
+
+    /// <summary>Creates the service with its own high contrast check, for tests.</summary>
+    /// <param name="application">The WPF application.</param>
+    /// <param name="highContrast">Returns true when high contrast is on.</param>
+    internal ThemeService(Application application, Func<bool> highContrast)
+    {
+        _highContrast = highContrast;
         _application = application ?? throw new ArgumentNullException(nameof(application));
         SystemEvents.UserPreferenceChanged += OnUserPreferenceChanged;
+        SystemParameters.StaticPropertyChanged += OnSystemParameterChanged;
     }
 
     /// <summary>True when the dark palette is active.</summary>
@@ -57,21 +65,13 @@ public sealed class ThemeService : IDisposable
             dictionaries.Remove(_palette);
         }
 
-        if (_accent is not null)
-        {
-            dictionaries.Remove(_accent);
-        }
-
+        // Always a fresh dictionary: the high contrast one reads the system colours while it loads.
+        var palette = _highContrast() ? "HighContrast" : IsDark ? "Dark" : "Light";
         _palette = new ResourceDictionary
         {
-            Source = new Uri($"pack://application:,,,/Velotext;component/Themes/Warm.{(IsDark ? "Dark" : "Light")}.xaml", UriKind.Absolute),
+            Source = new Uri($"pack://application:,,,/Velotext;component/Themes/Space.{palette}.xaml", UriKind.Absolute),
         };
         dictionaries.Add(_palette);
-        _accent = BuildAccentFallback();
-        if (_accent is not null)
-        {
-            dictionaries.Add(_accent);
-        }
 
         // Shared styles build on the Fluent styles, so they load once the Fluent theme is in place.
         if (_styles is null)
@@ -79,10 +79,19 @@ public sealed class ThemeService : IDisposable
             _styles = new ResourceDictionary { Source = new Uri("pack://application:,,,/Velotext;component/Themes/Styles.xaml", UriKind.Absolute) };
             dictionaries.Add(_styles);
         }
+
+        foreach (Window window in _application.Windows)
+        {
+            WindowCaption.Apply(window);
+        }
     }
 
     /// <summary>Stops listening for Windows theme changes.</summary>
-    public void Dispose() => SystemEvents.UserPreferenceChanged -= OnUserPreferenceChanged;
+    public void Dispose()
+    {
+        SystemEvents.UserPreferenceChanged -= OnUserPreferenceChanged;
+        SystemParameters.StaticPropertyChanged -= OnSystemParameterChanged;
+    }
 
     /// <summary>Contrast ratio between two colours (WCAG relative luminance).</summary>
     /// <param name="a">First colour.</param>
@@ -111,35 +120,19 @@ public sealed class ThemeService : IDisposable
         return key?.GetValue("AppsUseLightTheme") is int value && value != 0;
     }
 
-    private ResourceDictionary? BuildAccentFallback()
-    {
-        var surface = (Color)_palette!["Velotext.SurfaceColor"];
-        var accent = IsDark ? SystemColors.AccentColorLight2 : SystemColors.AccentColorDark1;
-        if (Contrast(accent, surface) >= 3.0)
-        {
-            return null;
-        }
-
-        var fallback = IsDark ? s_fallbackDark : s_fallbackLight;
-        var brush = new SolidColorBrush(fallback);
-        brush.Freeze();
-        var dictionary = new ResourceDictionary();
-        foreach (var key in new[]
-        {
-            "AccentFillColorDefaultBrush", "AccentFillColorSecondaryBrush", "AccentFillColorTertiaryBrush",
-            "AccentTextFillColorPrimaryBrush", "AccentTextFillColorSecondaryBrush", "AccentTextFillColorTertiaryBrush",
-            "AccentFillColorSelectedTextBackgroundBrush",
-        })
-        {
-            dictionary[key] = brush;
-        }
-
-        return dictionary;
-    }
-
     private void OnUserPreferenceChanged(object? sender, UserPreferenceChangedEventArgs e)
     {
-        if (_theme == AppTheme.System && e.Category is UserPreferenceCategory.General or UserPreferenceCategory.Color or UserPreferenceCategory.VisualStyle)
+        // The colours of a high contrast theme can change while it stays on, whatever theme the user chose here.
+        if ((_theme == AppTheme.System || _highContrast())
+            && e.Category is UserPreferenceCategory.General or UserPreferenceCategory.Color or UserPreferenceCategory.VisualStyle or UserPreferenceCategory.Accessibility)
+        {
+            _application.Dispatcher.BeginInvoke(() => Apply(_theme));
+        }
+    }
+
+    private void OnSystemParameterChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(SystemParameters.HighContrast))
         {
             _application.Dispatcher.BeginInvoke(() => Apply(_theme));
         }

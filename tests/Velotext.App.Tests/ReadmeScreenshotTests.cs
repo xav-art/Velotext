@@ -36,7 +36,7 @@ public sealed class ReadmeScreenshotTests
             using var themeService = new ThemeService(Application.Current);
             themeService.Apply(theme);
             using var vm = env.CreateMainViewModel();
-            var window = new MainWindow(vm) { Left = -20000, Top = -20000, ShowActivated = false, Width = 1200, Height = 820 };
+            var window = new MainWindow(vm) { WindowStartupLocation = WindowStartupLocation.Manual, Left = -20000, Top = -20000, ShowActivated = false, Width = 1200, Height = 820 };
             window.Show();
             try
             {
@@ -64,7 +64,7 @@ public sealed class ReadmeScreenshotTests
                 env.Dialogs,
                 new SettingsActions(@"C:\Apps\Velotext.exe", env.Directory, env.Paths.LogDirectory, _ => { }, _ => { }, _ => { }, _ => null));
             settings.StartWithWindows = true;
-            var settingsWindow = new SettingsWindow(settings) { Left = -20000, Top = -20000, ShowActivated = false };
+            var settingsWindow = new SettingsWindow(settings) { WindowStartupLocation = WindowStartupLocation.Manual, Left = -20000, Top = -20000, ShowActivated = false };
             settingsWindow.Show();
             try
             {

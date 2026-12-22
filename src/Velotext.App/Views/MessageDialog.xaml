@@ -21,8 +21,8 @@
       <RowDefinition Height="Auto" />
     </Grid.RowDefinitions>
     <TextBlock x:Name="TitleText" FontSize="{StaticResource Velotext.SubtitleSize}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,8" />
-    <TextBlock x:Name="MessageText" Grid.Row="1" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-    <Border x:Name="DetailsPanel" Grid.Row="2" Margin="0,16,0,0" Padding="12,8" CornerRadius="6" Visibility="Collapsed"
+    <TextBlock x:Name="MessageText" Grid.Row="1" TextWrapping="Wrap" Foreground="{DynamicResource Velotext.TextMuted}" />
+    <Border x:Name="DetailsPanel" Grid.Row="2" Margin="0,16,0,0" Padding="12,8" CornerRadius="2" Visibility="Collapsed"
             Background="{DynamicResource Velotext.Surface}" BorderBrush="{DynamicResource Velotext.StrokeSubtle}" BorderThickness="1">
       <ScrollViewer MaxHeight="260" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="True"
                     AutomationProperties.Name="Details">
@@ -33,7 +33,7 @@
     <ListBox x:Name="ChoiceList" Grid.Row="4" Margin="0,16,0,0" MaxHeight="280" Visibility="Collapsed"
              MouseDoubleClick="OnChoiceDoubleClick" />
     <StackPanel Grid.Row="5" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,24,0,0">
-      <Button x:Name="ConfirmButton" MinWidth="96" Margin="0,0,8,0" IsDefault="True" Click="OnConfirm" Style="{StaticResource AccentButtonStyle}" />
+      <Button x:Name="ConfirmButton" MinWidth="96" Margin="0,0,8,0" IsDefault="True" Click="OnConfirm" Style="{StaticResource Velotext.PrimaryButton}" />
       <Button x:Name="CancelButton" MinWidth="96" IsCancel="True" Content="Cancel" Click="OnCancel" />
     </StackPanel>
   </Grid>

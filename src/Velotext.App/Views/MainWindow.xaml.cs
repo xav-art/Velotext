@@ -4,6 +4,7 @@
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Data;
 using System.Windows.Documents;
 using System.Windows.Input;
@@ -17,6 +18,15 @@ namespace Velotext.App.Views;
 public sealed partial class MainWindow : Window
 {
     private static readonly Predicate<object> s_isVisible = node => node is TreeNodeViewModel { IsVisible: true };
+
+    /// <summary>Below this height of the right panel, the empty view has no room for the drawing under its text.</summary>
+    private const double HorizonMinimumHeight = 400;
+
+    private static readonly DependencyPropertyKey s_showsHorizonKey =
+        DependencyProperty.RegisterReadOnly(nameof(ShowsHorizon), typeof(bool), typeof(MainWindow), new PropertyMetadata(true));
+
+    private static readonly DependencyPropertyKey s_showsKeyboardFocusKey =
+        DependencyProperty.RegisterReadOnly(nameof(ShowsKeyboardFocus), typeof(bool), typeof(MainWindow), new PropertyMetadata(false));
 
     private readonly MainViewModel _viewModel;
     private Point _dragStart;
@@ -45,6 +55,12 @@ public sealed partial class MainWindow : Window
 
     /// <summary>Raised when the user closes the window; the app decides whether to hide or exit.</summary>
     public event EventHandler<CancelEventArgs>? CloseRequested;
+
+    /// <summary>True when the empty view has room for the planet drawing.</summary>
+    public bool ShowsHorizon => (bool)GetValue(s_showsHorizonKey.DependencyProperty);
+
+    /// <summary>True after a key press and false after a mouse click, so list rows show the focus ring only for keyboard use.</summary>
+    public bool ShowsKeyboardFocus => (bool)GetValue(s_showsKeyboardFocusKey.DependencyProperty);
 
     /// <summary>
     /// Puts the window where it was last time. A place that no longer fits the screens (a monitor was
@@ -105,6 +121,27 @@ public sealed partial class MainWindow : Window
         Topmost = true;
         Topmost = false;
         Focus();
+    }
+
+    /// <inheritdoc />
+    protected override void OnSourceInitialized(EventArgs e)
+    {
+        base.OnSourceInitialized(e);
+        WindowCaption.Apply(this);
+    }
+
+    /// <inheritdoc />
+    protected override void OnPreviewKeyDown(KeyEventArgs e)
+    {
+        SetValue(s_showsKeyboardFocusKey, true);
+        base.OnPreviewKeyDown(e);
+    }
+
+    /// <inheritdoc />
+    protected override void OnPreviewMouseDown(MouseButtonEventArgs e)
+    {
+        SetValue(s_showsKeyboardFocusKey, false);
+        base.OnPreviewMouseDown(e);
     }
 
     /// <inheritdoc />
@@ -249,8 +286,10 @@ public sealed partial class MainWindow : Window
     private void OnTreeSelectionChanged(object sender, RoutedPropertyChangedEventArgs<object> e)
     {
         // Rebuilding rows moves the list's own selection (for example to the folder of a row that went away).
-        // That is not the user's choice, so the open phrase stays.
-        if (!_refreshingLists)
+        // That is not the user's choice, so the open phrase stays. The same goes for "nothing selected" while the
+        // selected node has no row yet, for example a new folder.
+        var waitsForRow = e.NewValue is null && _viewModel.SelectedNode is { IsSelected: true };
+        if (!_refreshingLists && !waitsForRow)
         {
             _viewModel.SelectedNode = e.NewValue as TreeNodeViewModel;
         }
@@ -349,6 +388,58 @@ public sealed partial class MainWindow : Window
                 e.Handled = true;
                 break;
         }
+    }
+
+    private void OnRightPanelSizeChanged(object sender, SizeChangedEventArgs e) =>
+        SetValue(s_showsHorizonKey, e.NewSize.Height >= HorizonMinimumHeight);
+
+    private void OnEditorScrollChanged(object sender, ScrollChangedEventArgs e)
+    {
+        // Inner scrollers (the phrase text) report here too.
+        if (ReferenceEquals(e.OriginalSource, EditorScroller) && e.ViewportHeightChange != 0)
+        {
+            FitEditor();
+        }
+    }
+
+    private void OnEditorPartSizeChanged(object sender, SizeChangedEventArgs e) => FitEditor();
+
+    /// <summary>
+    /// Gives the editor the height of the panel, or more when the triggers leave too little for the text. Then the
+    /// panel scrolls, and a long phrase still scrolls inside its own box.
+    /// </summary>
+    private void FitEditor()
+    {
+        var rows = EditorGrid.RowDefinitions;
+        EditorGrid.Height = Math.Max(EditorScroller.ViewportHeight, rows.Sum(r => r.Height.IsStar ? r.MinHeight : r.ActualHeight));
+    }
+
+    private void OnOpenMenu(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { ContextMenu: { } menu } button)
+        {
+            menu.PlacementTarget = button;
+            menu.Placement = PlacementMode.Bottom;
+            menu.DataContext = _viewModel;
+            menu.IsOpen = true;
+        }
+    }
+
+    private void OnRenameFolder(object sender, RoutedEventArgs e)
+    {
+        if (_viewModel.SelectedFolder is not { } folder)
+        {
+            return;
+        }
+
+        // The name is edited in the list, so the row must be there: a search or a long list can hide it.
+        if (!folder.IsVisible)
+        {
+            _viewModel.ClearSearchCommand.Execute(null);
+        }
+
+        RealizeContainer(folder)?.BringIntoView();
+        _viewModel.RenameCommand.Execute(null);
     }
 
     private void OnRenameBoxVisible(object sender, DependencyPropertyChangedEventArgs e)
@@ -489,7 +580,7 @@ public sealed partial class MainWindow : Window
         HideDropIndicator();
         if (AdornerLayer.GetAdornerLayer(header) is { } layer)
         {
-            _dropIndicator = new DropIndicatorAdorner(header, position, TryFindResource("AccentFillColorDefaultBrush") as Brush ?? SystemColors.HighlightBrush);
+            _dropIndicator = new DropIndicatorAdorner(header, position, TryFindResource("Velotext.DropLine") as Brush ?? SystemColors.HighlightBrush);
             layer.Add(_dropIndicator);
         }
     }

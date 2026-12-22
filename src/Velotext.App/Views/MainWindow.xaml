@@ -1,6 +1,7 @@
-<!-- Velotext: the main window: toolbar and search, phrase tree, phrase editor and status bar. -->
+<!-- Velotext: the main window: top bar with search, phrase list, phrase editor, folder view, usage dashboard and status bar. -->
 <Window x:Class="Velotext.App.Views.MainWindow"
         Background="{DynamicResource Velotext.Bg}"
+        Foreground="{DynamicResource Velotext.Text}"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="clr-namespace:Velotext.App.ViewModels"
@@ -18,53 +19,83 @@
     <views:NullToVisibilityConverter x:Key="VisibleWhenSet" />
     <views:NullToVisibilityConverter x:Key="VisibleWhenNull" Invert="True" />
     <views:EnumIndexConverter x:Key="EnumIndex" />
+    <views:TreeIndentConverter x:Key="TreeIndent" />
 
+    <!-- Row parts. On the selected row, every part changes to a colour that is readable on the selection. -->
     <Style x:Key="TreeRowText" TargetType="TextBlock">
       <Setter Property="VerticalAlignment" Value="Center" />
       <Setter Property="TextTrimming" Value="CharacterEllipsis" />
     </Style>
-    <Style x:Key="TreeTriggerText" TargetType="TextBlock">
-      <Setter Property="VerticalAlignment" Value="Center" />
-      <Setter Property="Margin" Value="12,0,4,0" />
+    <Style x:Key="TreeMutedText" TargetType="TextBlock" BasedOn="{StaticResource TreeRowText}">
       <Setter Property="FontSize" Value="{StaticResource Velotext.CaptionSize}" />
-      <Setter Property="Foreground" Value="{DynamicResource TextFillColorTertiaryBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource Velotext.TextMuted}" />
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding IsSelected}" Value="True">
+          <Setter Property="Foreground" Value="{DynamicResource Velotext.OnSelectedMuted}" />
+        </DataTrigger>
+      </Style.Triggers>
+    </Style>
+    <Style x:Key="TreeTriggerText" TargetType="TextBlock" BasedOn="{StaticResource TreeMutedText}">
+      <Setter Property="FontFamily" Value="{StaticResource Velotext.MonoFont}" />
+      <Setter Property="MaxWidth" Value="112" />
+      <Setter Property="Margin" Value="12,0,0,0" />
+      <Setter Property="TextAlignment" Value="Right" />
+    </Style>
+    <Style x:Key="TreeIcon" TargetType="TextBlock" BasedOn="{StaticResource Velotext.Icon}">
+      <Setter Property="FontSize" Value="14" />
+      <Setter Property="Margin" Value="0,0,8,0" />
+      <Setter Property="Foreground" Value="{DynamicResource Velotext.Mark}" />
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding IsSelected}" Value="True">
+          <Setter Property="Foreground" Value="{DynamicResource Velotext.OnSelectedMuted}" />
+        </DataTrigger>
+      </Style.Triggers>
     </Style>
 
-    <!-- Problem marker: red error glyph for errors, amber warning glyph for warnings. -->
+    <!-- Problem marker: error glyph for errors, warning glyph for warnings. -->
     <Style x:Key="ProblemGlyph" TargetType="views:Glyph" BasedOn="{StaticResource Velotext.Icon}">
       <Setter Property="FontSize" Value="14" />
       <Setter Property="Text" Value="&#xE7BA;" />
       <Setter Property="Foreground" Value="{DynamicResource Velotext.Warn}" />
       <Style.Triggers>
+        <DataTrigger Binding="{Binding IsSelected}" Value="True">
+          <Setter Property="Foreground" Value="{DynamicResource Velotext.OnSelectedWarn}" />
+        </DataTrigger>
         <DataTrigger Binding="{Binding HasErrors}" Value="True">
           <Setter Property="Text" Value="&#xEA39;" />
           <Setter Property="Foreground" Value="{DynamicResource Velotext.Err}" />
         </DataTrigger>
+        <MultiDataTrigger>
+          <MultiDataTrigger.Conditions>
+            <Condition Binding="{Binding HasErrors}" Value="True" />
+            <Condition Binding="{Binding IsSelected}" Value="True" />
+          </MultiDataTrigger.Conditions>
+          <Setter Property="Foreground" Value="{DynamicResource Velotext.OnSelectedErr}" />
+        </MultiDataTrigger>
       </Style.Triggers>
     </Style>
 
     <HierarchicalDataTemplate DataType="{x:Type vm:ShortcutFolderViewModel}" ItemsSource="{Binding Items}">
-      <StackPanel Orientation="Horizontal" Height="28" Background="Transparent" ToolTip="{Binding Description}">
-        <views:Glyph Style="{StaticResource Velotext.Icon}" Text="{Binding Glyph}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,0,8,0" />
-        <TextBlock Style="{StaticResource TreeRowText}" Text="{Binding DisplayName}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+      <StackPanel Orientation="Horizontal" ToolTip="{Binding Description}">
+        <views:Glyph Style="{StaticResource TreeIcon}" Text="{Binding Glyph}" />
+        <TextBlock Style="{StaticResource TreeRowText}" Text="{Binding DisplayName}" />
       </StackPanel>
     </HierarchicalDataTemplate>
 
     <DataTemplate DataType="{x:Type vm:ShortcutHintViewModel}">
-      <TextBlock Height="28" Style="{StaticResource TreeRowText}" Text="{Binding DisplayName}" FontSize="{StaticResource Velotext.CaptionSize}"
-                 Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+      <TextBlock Style="{StaticResource TreeMutedText}" Text="{Binding DisplayName}" ToolTip="{Binding DisplayName}" />
     </DataTemplate>
 
     <HierarchicalDataTemplate DataType="{x:Type vm:FolderViewModel}" ItemsSource="{Binding Children}">
-      <Grid Height="28">
+      <Grid ToolTip="{Binding DisplayName}">
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="Auto" />
           <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
-        <views:Glyph Style="{StaticResource Velotext.Icon}" Text="&#xE8B7;" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" Margin="0,0,8,0" />
+        <views:Glyph Style="{StaticResource TreeIcon}" Text="&#xE8B7;" />
         <TextBlock Grid.Column="1" Style="{StaticResource TreeRowText}" Text="{Binding DisplayName}" FontWeight="SemiBold"
                    Visibility="{Binding IsRenaming, Converter={StaticResource Hidden}}" />
-        <TextBox Grid.Column="1" MinWidth="160" Padding="8,4" VerticalAlignment="Center"
+        <TextBox Grid.Column="1" MinWidth="160" MinHeight="0" Padding="8,2" VerticalAlignment="Center"
                  Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"
                  Visibility="{Binding IsRenaming, Converter={StaticResource Visible}}"
                  AutomationProperties.Name="Folder name"
@@ -73,57 +104,263 @@
     </HierarchicalDataTemplate>
 
     <DataTemplate DataType="{x:Type vm:PhraseViewModel}">
-      <Grid Height="28">
+      <Grid ToolTip="{Binding DisplayName}">
         <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="Auto" />
           <ColumnDefinition Width="*" />
           <ColumnDefinition Width="Auto" />
           <ColumnDefinition Width="Auto" />
         </Grid.ColumnDefinitions>
-        <views:Glyph Style="{StaticResource Velotext.Icon}" Text="&#xE8A5;" FontSize="14" Foreground="{DynamicResource TextFillColorTertiaryBrush}" Margin="0,0,8,0" />
-        <TextBlock Grid.Column="1" Style="{StaticResource TreeRowText}" Text="{Binding DisplayName}" />
-        <TextBlock Grid.Column="2" Style="{StaticResource TreeTriggerText}" Text="{Binding TriggerSummary}" />
-        <views:Glyph Grid.Column="3" Style="{StaticResource ProblemGlyph}" Margin="4,0,0,0"
+        <TextBlock Style="{StaticResource TreeRowText}" Text="{Binding DisplayName}" />
+        <TextBlock Grid.Column="1" Style="{StaticResource TreeTriggerText}" Text="{Binding TriggerSummary}" />
+        <views:Glyph Grid.Column="2" Style="{StaticResource ProblemGlyph}" Margin="8,0,0,0"
                      Visibility="{Binding HasProblems, Converter={StaticResource Visible}}"
                      ToolTip="This phrase has a trigger problem" />
       </Grid>
     </DataTemplate>
 
     <DataTemplate DataType="{x:Type vm:ShortcutViewModel}">
-      <Grid Height="28">
+      <Grid ToolTip="{Binding DisplayName}">
         <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="Auto" />
           <ColumnDefinition Width="*" />
           <ColumnDefinition Width="Auto" />
           <ColumnDefinition Width="Auto" />
         </Grid.ColumnDefinitions>
-        <views:Glyph Style="{StaticResource Velotext.Icon}" Text="&#xE8A5;" FontSize="14" Foreground="{DynamicResource TextFillColorTertiaryBrush}" Margin="0,0,8,0" />
-        <TextBlock Grid.Column="1" Style="{StaticResource TreeRowText}" Text="{Binding DisplayName}" />
-        <TextBlock Grid.Column="2" Style="{StaticResource TreeTriggerText}" Text="{Binding TriggerSummary}" />
-        <TextBlock Grid.Column="3" Text="{Binding UsesText}" ToolTip="{Binding UsesToolTip}" MinWidth="24" Margin="4,0,4,0"
-                   VerticalAlignment="Center" TextAlignment="Right" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular"
-                   FontSize="{StaticResource Velotext.CaptionSize}" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+        <TextBlock Style="{StaticResource TreeRowText}" Text="{Binding DisplayName}" />
+        <TextBlock Grid.Column="1" Style="{StaticResource TreeTriggerText}" Text="{Binding TriggerSummary}" />
+        <TextBlock Grid.Column="2" Style="{StaticResource TreeMutedText}" Text="{Binding UsesText}" ToolTip="{Binding UsesToolTip}" Width="40"
+                   TextAlignment="Right" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular"
                    Visibility="{Binding UsesText, Converter={StaticResource VisibleWhenSet}}" />
       </Grid>
     </DataTemplate>
 
+    <!-- A list row: 28 px, full width, the indent inside the row, so the whole row can be clicked and dropped on. -->
+    <Style x:Key="TreeChevron" TargetType="ToggleButton">
+      <Setter Property="Focusable" Value="False" />
+      <Setter Property="Width" Value="20" />
+      <Setter Property="ClickMode" Value="Press" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ToggleButton">
+            <Border Background="Transparent">
+              <views:Glyph x:Name="Arrow" Text="&#xE76C;" FontFamily="{StaticResource Velotext.IconFont}" FontSize="10"
+                           Foreground="{TemplateBinding Foreground}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsChecked" Value="True">
+                <Setter TargetName="Arrow" Property="Text" Value="&#xE70D;" />
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="TreeRow" TargetType="TreeViewItem">
+      <Setter Property="IsSelected" Value="{Binding IsSelected, Mode=TwoWay}" />
+      <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
+      <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleName}" />
+      <Setter Property="Foreground" Value="{DynamicResource Velotext.Text}" />
+      <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+      <Setter Property="ItemsPanel">
+        <Setter.Value>
+          <ItemsPanelTemplate>
+            <VirtualizingStackPanel />
+          </ItemsPanelTemplate>
+        </Setter.Value>
+      </Setter>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="TreeViewItem">
+            <Grid>
+              <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition />
+              </Grid.RowDefinitions>
+              <Grid x:Name="PART_Header" Height="28" Background="Transparent">
+                <Rectangle x:Name="Bar" Width="3" HorizontalAlignment="Left" Fill="{DynamicResource Velotext.SelectedBar}" Visibility="Collapsed" />
+                <DockPanel Margin="{Binding RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource TreeIndent}}">
+                  <ToggleButton x:Name="Expander" Style="{StaticResource TreeChevron}" Foreground="{DynamicResource Velotext.TextMuted}"
+                                IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}" />
+                  <ContentPresenter ContentSource="Header" VerticalAlignment="Center" Margin="0,0,12,0" />
+                </DockPanel>
+                <Rectangle x:Name="Ring" Margin="1" StrokeThickness="2" Stroke="{DynamicResource Velotext.Focus}" Visibility="Collapsed" IsHitTestVisible="False" />
+              </Grid>
+              <ItemsPresenter x:Name="ItemsHost" Grid.Row="1" />
+            </Grid>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsExpanded" Value="False">
+                <Setter TargetName="ItemsHost" Property="Visibility" Value="Collapsed" />
+              </Trigger>
+              <Trigger Property="HasItems" Value="False">
+                <Setter TargetName="Expander" Property="Visibility" Value="Hidden" />
+              </Trigger>
+              <Trigger SourceName="PART_Header" Property="IsMouseOver" Value="True">
+                <Setter TargetName="PART_Header" Property="Background" Value="{DynamicResource Velotext.Hover}" />
+              </Trigger>
+              <Trigger Property="IsSelected" Value="True">
+                <Setter TargetName="PART_Header" Property="Background" Value="{DynamicResource Velotext.Selected}" />
+                <Setter TargetName="Bar" Property="Visibility" Value="Visible" />
+                <Setter TargetName="Expander" Property="Foreground" Value="{DynamicResource Velotext.OnSelectedMuted}" />
+                <Setter TargetName="Ring" Property="Stroke" Value="{DynamicResource Velotext.FocusOnSelected}" />
+                <Setter Property="Foreground" Value="{DynamicResource Velotext.OnSelected}" />
+              </Trigger>
+              <!-- The ring shows only for keyboard use; a mouse click selects without it. -->
+              <MultiDataTrigger>
+                <MultiDataTrigger.Conditions>
+                  <Condition Binding="{Binding IsKeyboardFocused, RelativeSource={RelativeSource Self}}" Value="True" />
+                  <Condition Binding="{Binding ShowsKeyboardFocus, RelativeSource={RelativeSource AncestorType=views:MainWindow}}" Value="True" />
+                </MultiDataTrigger.Conditions>
+                <Setter TargetName="Ring" Property="Visibility" Value="Visible" />
+              </MultiDataTrigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
     <Style x:Key="DashboardNumber" TargetType="TextBlock">
-      <Setter Property="FontSize" Value="24" />
+      <Setter Property="FontFamily" Value="{StaticResource Velotext.DisplayFont}" />
+      <Setter Property="FontSize" Value="{StaticResource Velotext.NumberSize}" />
       <Setter Property="FontWeight" Value="SemiBold" />
       <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
+      <Setter Property="Foreground" Value="{DynamicResource Velotext.BandText}" />
     </Style>
     <Style x:Key="DashboardLabel" TargetType="TextBlock">
-      <Setter Property="Margin" Value="0,2,0,0" />
-      <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource Velotext.BandMuted}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
-    <Style x:Key="DashboardRow" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-      <Setter Property="Background" Value="Transparent" />
+    <Style x:Key="DashboardRow" TargetType="Button" BasedOn="{StaticResource Velotext.Button}">
       <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Border.CornerRadius" Value="2" />
+      <Setter Property="FocusVisualStyle" Value="{StaticResource Velotext.InnerFocus}" />
       <Setter Property="Padding" Value="8,6" />
-      <Setter Property="Margin" Value="0" />
       <Setter Property="HorizontalAlignment" Value="Stretch" />
       <Setter Property="HorizontalContentAlignment" Value="Stretch" />
     </Style>
+
+    <!-- The three views below are templates, so their controls exist only after the view was shown once. -->
+    <DataTemplate x:Key="EmptyView">
+      <Grid>
+        <views:PlanetHorizon x:Name="Horizon" Height="160" VerticalAlignment="Bottom"
+                             Far="{DynamicResource Velotext.PlanetFar}" Near="{DynamicResource Velotext.PlanetNear}"
+                             Orbit="{DynamicResource Velotext.Orbit}" Moon="{DynamicResource Velotext.Moon}"
+                             Visibility="{Binding ShowsHorizon, RelativeSource={RelativeSource AncestorType=views:MainWindow}, Converter={StaticResource Visible}}" />
+        <StackPanel MaxWidth="400" Margin="24,0,24,160" HorizontalAlignment="Center" VerticalAlignment="Center">
+          <TextBlock Style="{StaticResource Velotext.Title}" Text="{Binding EmptyEditorTitle}" TextAlignment="Center" />
+          <TextBlock Text="{Binding EmptyEditorMessage}" Margin="0,8,0,16" TextAlignment="Center" TextWrapping="Wrap" Foreground="{DynamicResource Velotext.TextMuted}" />
+          <Button Content="New phrase" HorizontalAlignment="Center" Command="{Binding NewPhraseCommand}" />
+        </StackPanel>
+      </Grid>
+    </DataTemplate>
+
+    <DataTemplate x:Key="FolderView">
+      <StackPanel Margin="24">
+        <TextBlock Style="{StaticResource Velotext.Title}" Text="{Binding SelectedFolder.DisplayName}" />
+        <TextBlock Text="{Binding SelectedFolder.PhraseCountText}" Margin="0,4,0,24" Foreground="{DynamicResource Velotext.TextMuted}" />
+        <WrapPanel>
+          <Button Content="New phrase" Style="{StaticResource Velotext.PrimaryButton}" Command="{Binding NewPhraseCommand}" ToolTip="New phrase in this folder (Ctrl+N)" Margin="0,0,8,8" />
+          <Button Content="Rename" Click="OnRenameFolder" ToolTip="Rename the folder (F2)" Margin="0,0,8,8" />
+          <Button Content="Export folder" Command="{Binding ExportCommand}" ToolTip="Export the phrases in this folder to a Velotext file" Margin="0,0,8,8" />
+          <Button Content="Delete folder" Command="{Binding DeleteCommand}" ToolTip="Delete the folder and its phrases (Del)" Margin="0,0,8,8" />
+        </WrapPanel>
+      </StackPanel>
+    </DataTemplate>
+
+    <DataTemplate x:Key="DashboardView">
+      <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" IsTabStop="False">
+        <StackPanel>
+          <!-- Totals on a band of space, dark in both themes -->
+          <Grid Background="{DynamicResource Velotext.BandSky}" MinHeight="144" Visibility="{Binding HasUsage, Converter={StaticResource Visible}}">
+            <views:PlanetHorizon Far="{DynamicResource Velotext.BandPlanetFar}" Near="{DynamicResource Velotext.BandPlanetNear}"
+                                 Orbit="{DynamicResource Velotext.BandOrbit}" Moon="{DynamicResource Velotext.BandMoon}" />
+            <UniformGrid Columns="3" Margin="24,16" MaxWidth="760" HorizontalAlignment="Stretch" VerticalAlignment="Center">
+              <StackPanel>
+                <TextBlock Style="{StaticResource DashboardNumber}" Text="{Binding UsesText}" />
+                <TextBlock Style="{StaticResource DashboardLabel}" Text="{Binding UsesLabel}" />
+              </StackPanel>
+              <StackPanel>
+                <TextBlock Style="{StaticResource DashboardNumber}" Text="{Binding CharactersText}" />
+                <TextBlock Style="{StaticResource DashboardLabel}" Text="characters saved" />
+              </StackPanel>
+              <StackPanel>
+                <TextBlock Style="{StaticResource DashboardNumber}" Text="{Binding TimeText}" />
+                <TextBlock Style="{StaticResource DashboardLabel}" Text="typing time saved" />
+              </StackPanel>
+            </UniformGrid>
+          </Grid>
+          <StackPanel Margin="24" MaxWidth="760" HorizontalAlignment="Stretch">
+            <TextBlock Style="{StaticResource Velotext.Title}" Text="Usage in the last 30 days" />
+            <TextBlock Text="{Binding RangeText}" Margin="0,4,0,0" Foreground="{DynamicResource Velotext.TextMuted}" />
+            <TextBlock Margin="0,24,0,0" TextWrapping="Wrap" Foreground="{DynamicResource Velotext.TextMuted}"
+                       Text="You did not insert a phrase in the last 30 days. When you type a trigger or press a hotkey, the use shows here."
+                       Visibility="{Binding HasUsage, Converter={StaticResource Hidden}}" />
+            <StackPanel Visibility="{Binding HasUsage, Converter={StaticResource Visible}}">
+              <TextBlock Style="{StaticResource Velotext.Hint}" Margin="0,8,0,0" Text="{x:Static vm:UsageDashboardViewModel.TimeNote}" />
+
+              <!-- Insertions per day -->
+              <TextBlock Style="{StaticResource Velotext.SectionLabel}" Text="Insertions per day" Margin="0,32,0,8" />
+              <Border x:Name="DailyChart" BorderBrush="{DynamicResource Velotext.StrokeSubtle}" BorderThickness="0,0,0,1"
+                      AutomationProperties.Name="{Binding ChartSummary}">
+                <ItemsControl ItemsSource="{Binding Days}" Height="{x:Static vm:UsageDashboardViewModel.ChartHeight}" Focusable="False" IsTabStop="False">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                      <UniformGrid Rows="1" />
+                    </ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <Border Background="Transparent" ToolTip="{Binding ToolTip}">
+                        <Border Height="{Binding Height}" VerticalAlignment="Bottom" Margin="2,0,2,0" CornerRadius="2,2,0,0"
+                                Background="{DynamicResource Velotext.Mark}" />
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </Border>
+              <Grid Margin="0,4,0,0">
+                <TextBlock Style="{StaticResource Velotext.Hint}" Text="{Binding FirstDayText}" HorizontalAlignment="Left" />
+                <TextBlock Style="{StaticResource Velotext.Hint}" Text="Today" HorizontalAlignment="Right" />
+              </Grid>
+              <!-- Phrases -->
+              <Grid Margin="8,32,8,4">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="80" />
+                  <ColumnDefinition Width="140" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Style="{StaticResource Velotext.SectionLabel}" Text="Phrase" Margin="0" />
+                <TextBlock Grid.Column="1" Style="{StaticResource Velotext.SectionLabel}" Text="Uses" Margin="0" TextAlignment="Right" />
+                <TextBlock Grid.Column="2" Style="{StaticResource Velotext.SectionLabel}" Text="Characters saved" Margin="0" TextAlignment="Right" />
+              </Grid>
+              <ItemsControl ItemsSource="{Binding Rows}" IsTabStop="False" AutomationProperties.Name="Phrases used in the last 30 days">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <Button Style="{StaticResource DashboardRow}"
+                            Command="{Binding DataContext.OpenPhraseCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                            CommandParameter="{Binding Phrase}"
+                            AutomationProperties.Name="{Binding AccessibleName}" ToolTip="Open the phrase">
+                      <Grid>
+                        <Grid.ColumnDefinitions>
+                          <ColumnDefinition Width="*" />
+                          <ColumnDefinition Width="80" />
+                          <ColumnDefinition Width="140" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Orientation="Horizontal">
+                          <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                          <TextBlock Text="{Binding Trigger}" Margin="12,0,0,0" VerticalAlignment="Center" FontFamily="{StaticResource Velotext.MonoFont}"
+                                       FontSize="{StaticResource Velotext.CaptionSize}" Foreground="{DynamicResource Velotext.TextMuted}" />
+                        </StackPanel>
+                        <TextBlock Grid.Column="1" Text="{Binding Uses}" TextAlignment="Right" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular" />
+                        <TextBlock Grid.Column="2" Text="{Binding CharactersSaved}" TextAlignment="Right" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular" />
+                      </Grid>
+                    </Button>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </StackPanel>
+        </StackPanel>
+      </ScrollViewer>
+    </DataTemplate>
   </Window.Resources>
 
   <Window.InputBindings>
@@ -136,14 +373,107 @@
 
   <Grid>
     <Grid.RowDefinitions>
-      <RowDefinition Height="Auto" />
+      <RowDefinition Height="48" />
       <RowDefinition Height="Auto" />
       <RowDefinition Height="*" />
-      <RowDefinition Height="Auto" />
+      <RowDefinition Height="28" />
     </Grid.RowDefinitions>
 
+    <!-- Top bar -->
+    <Grid Margin="12,0,12,0">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
+      <Button Style="{StaticResource Velotext.PrimaryButton}" Command="{Binding NewPhraseCommand}" AutomationProperties.Name="New phrase" ToolTip="New phrase (Ctrl+N)" VerticalAlignment="Center">
+        <StackPanel Orientation="Horizontal">
+          <views:Glyph Style="{StaticResource Velotext.Icon}" Text="&#xE710;" FontSize="14" Margin="0,0,8,0" />
+          <TextBlock Text="New phrase" />
+        </StackPanel>
+      </Button>
+
+      <Grid Grid.Column="1" MinWidth="200" MaxWidth="420" Height="32" Margin="16,0,16,0">
+        <Border CornerRadius="16" Background="{DynamicResource Velotext.Raised}" BorderThickness="1">
+          <Border.Style>
+            <Style TargetType="Border">
+              <Setter Property="BorderBrush" Value="{DynamicResource Velotext.StrokeStrong}" />
+              <Style.Triggers>
+                <DataTrigger Binding="{Binding IsKeyboardFocused, ElementName=SearchBox}" Value="True">
+                  <Setter Property="BorderBrush" Value="{DynamicResource Velotext.Focus}" />
+                </DataTrigger>
+              </Style.Triggers>
+            </Style>
+          </Border.Style>
+        </Border>
+        <views:Glyph Style="{StaticResource Velotext.Icon}" Text="&#xE721;" FontSize="14" Margin="12,0,0,0" HorizontalAlignment="Left"
+                     Foreground="{DynamicResource Velotext.TextMuted}" IsHitTestVisible="False" />
+        <TextBlock Text="Search phrases" Margin="36,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"
+                   Foreground="{DynamicResource Velotext.TextMuted}"
+                   Visibility="{Binding SearchText, Converter={StaticResource VisibleWhenNull}}" />
+        <TextBox x:Name="SearchBox" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                 AutomationProperties.Name="Search phrases" ToolTip="Search phrases (Ctrl+F)" KeyDown="OnSearchKeyDown"
+                 Foreground="{DynamicResource Velotext.Text}" CaretBrush="{DynamicResource Velotext.Text}">
+          <TextBox.Template>
+            <!-- Only the text: the pill around it is drawn above, and the glyph and hint show through. -->
+            <ControlTemplate TargetType="TextBox">
+              <Border Background="Transparent" Padding="34,0,36,0">
+                <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center" Focusable="False" />
+              </Border>
+            </ControlTemplate>
+          </TextBox.Template>
+        </TextBox>
+        <Button Style="{StaticResource Velotext.IconButton}" HorizontalAlignment="Right" Width="24" Height="24" MinHeight="24" Margin="0,0,4,0"
+                Command="{Binding ClearSearchCommand}" AutomationProperties.Name="Clear search" ToolTip="Clear search (Esc)"
+                Visibility="{Binding SearchText, Converter={StaticResource VisibleWhenSet}}">
+          <views:Glyph Style="{StaticResource Velotext.Icon}" Text="&#xE711;" FontSize="12" />
+        </Button>
+      </Grid>
+
+      <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+        <Button AutomationProperties.Name="{Binding PauseButtonText}" Command="{Binding TogglePauseCommand}" ToolTip="Pause or resume expansion (Ctrl+Shift+P)">
+          <Button.Style>
+            <Style TargetType="Button" BasedOn="{StaticResource Velotext.ToolbarButton}">
+              <Style.Triggers>
+                <DataTrigger Binding="{Binding IsPaused}" Value="True">
+                  <Setter Property="Foreground" Value="{DynamicResource Velotext.Warn}" />
+                </DataTrigger>
+              </Style.Triggers>
+            </Style>
+          </Button.Style>
+          <StackPanel Orientation="Horizontal">
+            <views:Glyph FontSize="14" Margin="0,0,8,0">
+              <views:Glyph.Style>
+                <Style TargetType="views:Glyph" BasedOn="{StaticResource Velotext.Icon}">
+                  <Setter Property="Text" Value="&#xE769;" />
+                  <Style.Triggers>
+                    <DataTrigger Binding="{Binding IsPaused}" Value="True">
+                      <Setter Property="Text" Value="&#xE768;" />
+                    </DataTrigger>
+                  </Style.Triggers>
+                </Style>
+              </views:Glyph.Style>
+            </views:Glyph>
+            <TextBlock Text="{Binding PauseButtonText}" />
+          </StackPanel>
+        </Button>
+        <Button Style="{StaticResource Velotext.IconButton}" Command="{Binding OpenSettingsCommand}" AutomationProperties.Name="Settings" ToolTip="Settings">
+          <views:Glyph Style="{StaticResource Velotext.Icon}" Text="&#xE713;" FontSize="14" Margin="0" />
+        </Button>
+        <Button Style="{StaticResource Velotext.IconButton}" Click="OnOpenMenu" AutomationProperties.Name="More" ToolTip="Import and export">
+          <views:Glyph Style="{StaticResource Velotext.Icon}" Text="&#xE712;" FontSize="14" Margin="0" />
+          <Button.ContextMenu>
+            <ContextMenu>
+              <MenuItem Header="Import phrases" Command="{Binding ImportCommand}" />
+              <MenuItem Header="{Binding ExportLabel}" Command="{Binding ExportCommand}" />
+            </ContextMenu>
+          </Button.ContextMenu>
+        </Button>
+      </StackPanel>
+    </Grid>
+
     <!-- Banner: a damaged library file, or saving that does not work -->
-    <Border Margin="12,12,12,0" Padding="16,8" CornerRadius="10" BorderThickness="1"
+    <Border Grid.Row="1" Margin="12,8,12,8" Padding="16,8" CornerRadius="2" BorderThickness="1"
             Background="{DynamicResource Velotext.Raised}"
             Visibility="{Binding Banner, Converter={StaticResource VisibleWhenSet}}">
       <Border.Style>
@@ -176,102 +506,35 @@
       </DockPanel>
     </Border>
 
-    <!-- Toolbar -->
-    <DockPanel Grid.Row="1" Margin="12,8,12,8" LastChildFill="False">
-      <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
-        <Button Style="{StaticResource AccentButtonStyle}" AutomationProperties.Name="New phrase" Command="{Binding NewPhraseCommand}" Padding="12,4" MinHeight="32" Margin="0,0,8,0"
-                ToolTip="New phrase (Ctrl+N)">
-          <StackPanel Orientation="Horizontal">
-            <views:Glyph Style="{StaticResource Velotext.Icon}" Text="&#xE710;" FontSize="14" Margin="0,0,8,0" />
-            <TextBlock Text="New phrase" />
-          </StackPanel>
-        </Button>
-        <Button Style="{StaticResource Velotext.ToolbarButton}" AutomationProperties.Name="New folder" Command="{Binding NewFolderCommand}" ToolTip="New folder (Ctrl+Shift+N)">
-          <StackPanel Orientation="Horizontal">
-            <views:Glyph Style="{StaticResource Velotext.Icon}" Text="&#xE8F4;" FontSize="14" Margin="0,0,8,0" />
-            <TextBlock Text="New folder" />
-          </StackPanel>
-        </Button>
-        <Button Style="{StaticResource Velotext.ToolbarButton}" AutomationProperties.Name="Duplicate phrase" Command="{Binding DuplicateCommand}" ToolTip="Duplicate the phrase without its triggers (Ctrl+D)">
-          <StackPanel Orientation="Horizontal">
-            <views:Glyph Style="{StaticResource Velotext.Icon}" Text="&#xE8C8;" FontSize="14" Margin="0,0,8,0" />
-            <TextBlock Text="Duplicate" />
-          </StackPanel>
-        </Button>
-        <Button Style="{StaticResource Velotext.ToolbarButton}" AutomationProperties.Name="Delete" Command="{Binding DeleteCommand}" ToolTip="Delete the selected phrase or folder (Del)">
-          <StackPanel Orientation="Horizontal">
-            <views:Glyph Style="{StaticResource Velotext.Icon}" Text="&#xE74D;" FontSize="14" Margin="0,0,8,0" />
-            <TextBlock Text="Delete" />
-          </StackPanel>
-        </Button>
-        <Rectangle Width="1" Margin="8,4" Fill="{DynamicResource Velotext.StrokeSubtle}" />
-        <Button Style="{StaticResource Velotext.ToolbarButton}" AutomationProperties.Name="Import phrases" Command="{Binding ImportCommand}" ToolTip="Import phrases from a Velotext file">
-          <StackPanel Orientation="Horizontal">
-            <views:Glyph Style="{StaticResource Velotext.Icon}" Text="&#xE896;" FontSize="14" Margin="0,0,8,0" />
-            <TextBlock Text="Import" />
-          </StackPanel>
-        </Button>
-        <Button Style="{StaticResource Velotext.ToolbarButton}" AutomationProperties.Name="Export phrases" Command="{Binding ExportCommand}" ToolTip="Export the selected folder or phrase to a Velotext file">
-          <StackPanel Orientation="Horizontal">
-            <views:Glyph Style="{StaticResource Velotext.Icon}" Text="&#xE898;" FontSize="14" Margin="0,0,8,0" />
-            <TextBlock Text="Export" />
-          </StackPanel>
-        </Button>
-      </StackPanel>
-
-      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-        <Grid Width="240" Margin="0,0,8,0">
-          <TextBox x:Name="SearchBox" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" Padding="32,4,32,4"
-                   AutomationProperties.Name="Search phrases" ToolTip="Search phrases (Ctrl+F)" KeyDown="OnSearchKeyDown" />
-          <views:Glyph Style="{StaticResource Velotext.Icon}" Text="&#xE721;" FontSize="14" Margin="12,0,0,0" HorizontalAlignment="Left"
-                       Foreground="{DynamicResource TextFillColorTertiaryBrush}" IsHitTestVisible="False" />
-          <TextBlock Text="Search" Margin="32,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"
-                     Foreground="{DynamicResource TextFillColorTertiaryBrush}"
-                     Visibility="{Binding SearchText, Converter={StaticResource VisibleWhenNull}}" />
-          <Button Style="{StaticResource Velotext.IconButton}" HorizontalAlignment="Right" Width="28" Height="28" Margin="0,0,4,0"
-                  Command="{Binding ClearSearchCommand}" AutomationProperties.Name="Clear search" ToolTip="Clear search (Esc)"
-                  Visibility="{Binding SearchText, Converter={StaticResource VisibleWhenSet}}">
-            <views:Glyph Style="{StaticResource Velotext.Icon}" Text="&#xE711;" FontSize="12" />
-          </Button>
-        </Grid>
-        <Button Style="{StaticResource Velotext.ToolbarButton}" AutomationProperties.Name="{Binding PauseButtonText}" Command="{Binding TogglePauseCommand}" ToolTip="Pause or resume expansion (Ctrl+Shift+P)">
-          <StackPanel Orientation="Horizontal">
-            <views:Glyph FontSize="14" Margin="0,0,8,0">
-              <views:Glyph.Style>
-                <Style TargetType="views:Glyph" BasedOn="{StaticResource Velotext.Icon}">
-                  <Setter Property="Text" Value="&#xE769;" />
-                  <Style.Triggers>
-                    <DataTrigger Binding="{Binding IsPaused}" Value="True">
-                      <Setter Property="Text" Value="&#xE768;" />
-                    </DataTrigger>
-                  </Style.Triggers>
-                </Style>
-              </views:Glyph.Style>
-            </views:Glyph>
-            <TextBlock Text="{Binding PauseButtonText}" />
-          </StackPanel>
-        </Button>
-        <Button Style="{StaticResource Velotext.IconButton}" Command="{Binding OpenSettingsCommand}" AutomationProperties.Name="Settings" ToolTip="Settings">
-          <views:Glyph Style="{StaticResource Velotext.Icon}" Text="&#xE713;" />
-        </Button>
-      </StackPanel>
-    </DockPanel>
-
-    <!-- Tree and editor -->
-    <Grid Grid.Row="2" Margin="12,0,12,0">
+    <!-- List and right panel: two planes with one line between them -->
+    <Grid Grid.Row="2">
       <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="340" MinWidth="220" />
-        <ColumnDefinition Width="8" />
+        <ColumnDefinition Width="300" MinWidth="220" />
+        <ColumnDefinition Width="1" />
         <ColumnDefinition Width="*" MinWidth="360" />
       </Grid.ColumnDefinitions>
 
-      <Border Background="{DynamicResource Velotext.Surface}" CornerRadius="10" Padding="4,8">
+      <DockPanel>
+        <DockPanel DockPanel.Dock="Top" Height="32" Margin="12,0,4,0">
+          <Button DockPanel.Dock="Right" Style="{StaticResource Velotext.ToolbarButton}" MinHeight="28" Padding="8,0" FontSize="{StaticResource Velotext.CaptionSize}"
+                  Command="{Binding NewFolderCommand}" AutomationProperties.Name="New folder" ToolTip="New folder (Ctrl+Shift+N)">
+            <StackPanel Orientation="Horizontal">
+              <views:Glyph Style="{StaticResource Velotext.Icon}" Text="&#xE8F4;" FontSize="12" Margin="0,0,6,0" />
+              <TextBlock Text="New folder" />
+            </StackPanel>
+          </Button>
+          <TextBlock x:Name="CountText" Text="{Binding PhraseCountText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                     FontSize="{StaticResource Velotext.CaptionSize}" Foreground="{DynamicResource Velotext.TextMuted}" />
+        </DockPanel>
         <Grid>
           <TreeView x:Name="Tree"
                     ItemsSource="{Binding TreeRoots}"
-                    Background="Transparent" BorderThickness="0"
+                    Background="Transparent" BorderThickness="0" Padding="0"
                     AutomationProperties.Name="Phrase library"
+                    ItemContainerStyle="{StaticResource TreeRow}"
                     VirtualizingPanel.IsVirtualizing="True"
+                    VirtualizingPanel.CacheLength="0.5"
+                    ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                     SelectedItemChanged="OnTreeSelectionChanged"
                     KeyDown="OnTreeKeyDown"
                     AllowDrop="True"
@@ -281,13 +544,6 @@
                     DragOver="OnTreeDragOver"
                     DragLeave="OnTreeDragLeave"
                     Drop="OnTreeDrop">
-            <TreeView.ItemContainerStyle>
-              <Style TargetType="TreeViewItem" BasedOn="{StaticResource {x:Type TreeViewItem}}">
-                <Setter Property="IsSelected" Value="{Binding IsSelected, Mode=TwoWay}" />
-                <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
-                <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleName}" />
-              </Style>
-            </TreeView.ItemContainerStyle>
             <TreeView.ContextMenu>
               <ContextMenu>
                 <MenuItem Header="New phrase" Command="{Binding NewPhraseCommand}" InputGestureText="Ctrl+N" />
@@ -299,237 +555,160 @@
                 <MenuItem Header="Move up" Command="{Binding MoveUpCommand}" InputGestureText="Alt+Up" />
                 <MenuItem Header="Move down" Command="{Binding MoveDownCommand}" InputGestureText="Alt+Down" />
                 <Separator />
-                <MenuItem Header="Export phrases" Command="{Binding ExportCommand}" />
+                <MenuItem Header="{Binding ExportLabel}" Command="{Binding ExportCommand}" />
                 <MenuItem Header="Delete" Command="{Binding DeleteCommand}" InputGestureText="Del" />
               </ContextMenu>
             </TreeView.ContextMenu>
           </TreeView>
           <StackPanel Margin="16" VerticalAlignment="Top" Visibility="{Binding HasNoMatches, Converter={StaticResource Visible}}">
-            <TextBlock Text="{Binding NoMatchesText}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding NoMatchesText}" Foreground="{DynamicResource Velotext.TextMuted}" TextWrapping="Wrap" />
             <Button Content="Clear search" Command="{Binding ClearSearchCommand}" HorizontalAlignment="Left" Margin="0,12,0,0" />
           </StackPanel>
         </Grid>
-      </Border>
+      </DockPanel>
 
-      <GridSplitter Grid.Column="1" Width="8" HorizontalAlignment="Stretch" Background="Transparent"
-                    AutomationProperties.Name="Resize the phrase list" />
+      <Rectangle Grid.Column="1" Fill="{DynamicResource Velotext.StrokeSubtle}" />
+      <GridSplitter Grid.Column="1" Margin="-4,0" Panel.ZIndex="1" HorizontalAlignment="Stretch" Background="Transparent"
+                    FocusVisualStyle="{StaticResource Velotext.InnerFocus}" AutomationProperties.Name="Resize the phrase list">
+        <GridSplitter.Template>
+          <ControlTemplate TargetType="GridSplitter">
+            <Border Background="{TemplateBinding Background}" />
+          </ControlTemplate>
+        </GridSplitter.Template>
+      </GridSplitter>
 
-      <Border Grid.Column="2" Background="{DynamicResource Velotext.Surface}" CornerRadius="10">
-        <Grid>
-          <!-- Empty state -->
-          <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="360"
-                      Visibility="{Binding IsEmptyEditorVisible, Converter={StaticResource Visible}}">
-            <TextBlock Text="{Binding EmptyEditorTitle}" FontSize="{StaticResource Velotext.TitleSize}" FontWeight="SemiBold" TextAlignment="Center" TextWrapping="Wrap" />
-            <TextBlock Text="{Binding EmptyEditorMessage}" Margin="0,8,0,16" TextAlignment="Center" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-            <Button Content="New phrase" HorizontalAlignment="Center" Padding="16,4" Command="{Binding NewPhraseCommand}" />
-          </StackPanel>
+      <Grid x:Name="RightPanel" Grid.Column="2" Background="{DynamicResource Velotext.Surface}" SizeChanged="OnRightPanelSizeChanged">
+        <ContentControl Content="{Binding}" ContentTemplate="{StaticResource EmptyView}" Focusable="False"
+                        Visibility="{Binding IsEmptyEditorVisible, Converter={StaticResource Visible}}" />
+        <ContentControl Content="{Binding}" ContentTemplate="{StaticResource FolderView}" Focusable="False"
+                        Visibility="{Binding SelectedFolder, Converter={StaticResource VisibleWhenSet}}" />
+        <ContentControl x:Name="DashboardHost" Content="{Binding Dashboard}" ContentTemplate="{StaticResource DashboardView}" Focusable="False"
+                        Visibility="{Binding IsDashboardVisible, Converter={StaticResource Visible}}" />
 
-          <!-- Usage dashboard: shown while "Most used" is selected -->
-          <ScrollViewer x:Name="DashboardScroller" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" IsTabStop="False"
-                        Padding="24,16,24,16"
-                        Visibility="{Binding IsDashboardVisible, Converter={StaticResource Visible}}">
-            <StackPanel DataContext="{Binding Dashboard}" MaxWidth="760" HorizontalAlignment="Stretch">
-              <TextBlock Text="Usage in the last 30 days" FontSize="{StaticResource Velotext.TitleSize}" FontWeight="SemiBold" />
-              <TextBlock Text="{Binding RangeText}" Margin="0,4,0,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-
-              <TextBlock Margin="0,24,0,0" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                         Text="You did not insert a phrase in the last 30 days. When you type a trigger or press a hotkey, the use shows here."
-                         Visibility="{Binding HasUsage, Converter={StaticResource Hidden}}" />
-
-              <StackPanel Visibility="{Binding HasUsage, Converter={StaticResource Visible}}">
-                <!-- Totals -->
-                <UniformGrid Columns="3" Margin="0,24,0,0">
-                  <StackPanel>
-                    <TextBlock Style="{StaticResource DashboardNumber}" Text="{Binding UsesText}" />
-                    <TextBlock Style="{StaticResource DashboardLabel}" Text="{Binding UsesLabel}" />
-                  </StackPanel>
-                  <StackPanel>
-                    <TextBlock Style="{StaticResource DashboardNumber}" Text="{Binding CharactersText}" />
-                    <TextBlock Style="{StaticResource DashboardLabel}" Text="characters saved" />
-                  </StackPanel>
-                  <StackPanel>
-                    <TextBlock Style="{StaticResource DashboardNumber}" Text="{Binding TimeText}" />
-                    <TextBlock Style="{StaticResource DashboardLabel}" Text="typing time saved" />
-                  </StackPanel>
-                </UniformGrid>
-                <TextBlock Style="{StaticResource Velotext.Hint}" Margin="0,8,0,0" Text="{x:Static vm:UsageDashboardViewModel.TimeNote}" />
-
-                <!-- Insertions per day -->
-                <TextBlock Style="{StaticResource Velotext.SectionLabel}" Text="Insertions per day" Margin="0,32,0,8" />
-                <Border x:Name="DailyChart" BorderBrush="{DynamicResource Velotext.StrokeSubtle}" BorderThickness="0,0,0,1"
-                        AutomationProperties.Name="{Binding ChartSummary}">
-                  <ItemsControl ItemsSource="{Binding Days}" Height="{x:Static vm:UsageDashboardViewModel.ChartHeight}" Focusable="False" IsTabStop="False">
-                    <ItemsControl.ItemsPanel>
-                      <ItemsPanelTemplate>
-                        <UniformGrid Rows="1" />
-                      </ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemTemplate>
-                      <DataTemplate>
-                        <Border Background="Transparent" ToolTip="{Binding ToolTip}">
-                          <Border Height="{Binding Height}" VerticalAlignment="Bottom" Margin="2,0,2,0" CornerRadius="2,2,0,0"
-                                  Background="{DynamicResource AccentFillColorDefaultBrush}" />
-                        </Border>
-                      </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                  </ItemsControl>
-                </Border>
-                <Grid Margin="0,4,0,0">
-                  <TextBlock Style="{StaticResource Velotext.Hint}" Text="{Binding FirstDayText}" HorizontalAlignment="Left" />
-                  <TextBlock Style="{StaticResource Velotext.Hint}" Text="Today" HorizontalAlignment="Right" />
-                </Grid>
-
-                <!-- Phrases -->
-                <Grid Margin="8,32,8,4">
-                  <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="80" />
-                    <ColumnDefinition Width="140" />
-                  </Grid.ColumnDefinitions>
-                  <TextBlock Style="{StaticResource Velotext.SectionLabel}" Text="Phrase" Margin="0" />
-                  <TextBlock Grid.Column="1" Style="{StaticResource Velotext.SectionLabel}" Text="Uses" Margin="0" TextAlignment="Right" />
-                  <TextBlock Grid.Column="2" Style="{StaticResource Velotext.SectionLabel}" Text="Characters saved" Margin="0" TextAlignment="Right" />
-                </Grid>
-                <ItemsControl ItemsSource="{Binding Rows}" IsTabStop="False" AutomationProperties.Name="Phrases used in the last 30 days">
-                  <ItemsControl.ItemTemplate>
-                    <DataTemplate>
-                      <Button Style="{StaticResource DashboardRow}"
-                              Command="{Binding DataContext.OpenPhraseCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                              CommandParameter="{Binding Phrase}"
-                              AutomationProperties.Name="{Binding AccessibleName}" ToolTip="Open the phrase">
-                        <Grid>
-                          <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="80" />
-                            <ColumnDefinition Width="140" />
-                          </Grid.ColumnDefinitions>
-                          <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-                            <TextBlock Style="{StaticResource TreeTriggerText}" Text="{Binding Trigger}" />
-                          </StackPanel>
-                          <TextBlock Grid.Column="1" Text="{Binding Uses}" TextAlignment="Right" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular" />
-                          <TextBlock Grid.Column="2" Text="{Binding CharactersSaved}" TextAlignment="Right" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular" />
-                        </Grid>
-                      </Button>
-                    </DataTemplate>
-                  </ItemsControl.ItemTemplate>
-                </ItemsControl>
-              </StackPanel>
-            </StackPanel>
-          </ScrollViewer>
-
-          <!-- Phrase editor: fills the panel, and scrolls when the window is too short -->
-          <ScrollViewer x:Name="EditorScroller" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" IsTabStop="False"
-                        Padding="24,16,24,16"
-                        Visibility="{Binding EditorPhrase, Converter={StaticResource VisibleWhenSet}}">
-          <Grid DataContext="{Binding EditorPhrase}" MinHeight="520"
-                Height="{Binding ViewportHeight, ElementName=EditorScroller}">
+        <!-- Phrase editor: the text takes the height that is left; when there is too little, the panel scrolls -->
+        <ScrollViewer x:Name="EditorScroller" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" IsTabStop="False"
+                      ScrollChanged="OnEditorScrollChanged"
+                      Visibility="{Binding EditorPhrase, Converter={StaticResource VisibleWhenSet}}">
+          <Grid x:Name="EditorGrid" DataContext="{Binding EditorPhrase}">
             <Grid.RowDefinitions>
               <RowDefinition Height="Auto" />
-              <RowDefinition Height="Auto" />
-              <RowDefinition Height="Auto" />
-              <RowDefinition Height="*" MinHeight="120" />
-              <RowDefinition Height="Auto" />
+              <RowDefinition Height="*" MinHeight="200" />
               <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
 
-            <TextBlock Style="{StaticResource Velotext.SectionLabel}" Text="Name" />
-            <StackPanel Grid.Row="1">
-              <TextBox x:Name="NameBox" Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}"
-                       FontSize="{StaticResource Velotext.SubtitleSize}" FontWeight="SemiBold" Padding="12,4"
-                       AutomationProperties.Name="Phrase name"
-                       AutomationProperties.HelpText="{Binding DataContext.EditorUsageText, RelativeSource={RelativeSource AncestorType=Window}}" />
-              <TextBlock x:Name="UsageText" Text="{Binding DataContext.EditorUsageText, RelativeSource={RelativeSource AncestorType=Window}}"
-                         Margin="0,8,0,0" FontSize="{StaticResource Velotext.CaptionSize}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-            </StackPanel>
+            <DockPanel Margin="24,24,24,0">
+              <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top" Margin="12,4,0,0"
+                          DataContext="{Binding DataContext, RelativeSource={RelativeSource AncestorType=Window}}">
+                <Button Style="{StaticResource Velotext.IconButton}" Command="{Binding DuplicateCommand}" AutomationProperties.Name="Duplicate phrase" ToolTip="Duplicate the phrase without its triggers (Ctrl+D)">
+                  <views:Glyph Style="{StaticResource Velotext.Icon}" Text="&#xE8C8;" FontSize="14" Margin="0" />
+                </Button>
+                <Button Style="{StaticResource Velotext.IconButton}" Command="{Binding DeleteCommand}" AutomationProperties.Name="Delete phrase" ToolTip="Delete the phrase (Del in the list)">
+                  <views:Glyph Style="{StaticResource Velotext.Icon}" Text="&#xE74D;" FontSize="14" Margin="0" />
+                </Button>
+                <Button Style="{StaticResource Velotext.IconButton}" Click="OnOpenMenu" AutomationProperties.Name="Phrase actions" ToolTip="Phrase actions">
+                  <views:Glyph Style="{StaticResource Velotext.Icon}" Text="&#xE712;" FontSize="14" Margin="0" />
+                  <Button.ContextMenu>
+                    <ContextMenu>
+                      <MenuItem Header="Move to folder" Command="{Binding MoveToFolderCommand}" InputGestureText="Ctrl+Shift+M" />
+                      <MenuItem Header="Move up" Command="{Binding MoveUpCommand}" InputGestureText="Alt+Up" />
+                      <MenuItem Header="Move down" Command="{Binding MoveDownCommand}" InputGestureText="Alt+Down" />
+                    </ContextMenu>
+                  </Button.ContextMenu>
+                </Button>
+              </StackPanel>
+              <StackPanel>
+                <TextBox x:Name="NameBox" Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}"
+                         FontFamily="{StaticResource Velotext.DisplayFont}" FontSize="20" FontWeight="SemiBold" Padding="8,4" MinHeight="40"
+                         AutomationProperties.Name="Phrase name"
+                         AutomationProperties.HelpText="{Binding DataContext.EditorUsageText, RelativeSource={RelativeSource AncestorType=Window}}" />
+                <TextBlock x:Name="UsageText" Text="{Binding DataContext.EditorUsageText, RelativeSource={RelativeSource AncestorType=Window}}"
+                           Margin="0,8,0,0" FontSize="{StaticResource Velotext.CaptionSize}" Foreground="{DynamicResource Velotext.TextMuted}" />
+              </StackPanel>
+            </DockPanel>
 
-            <TextBlock Grid.Row="2" Style="{StaticResource Velotext.SectionLabel}" Text="Text" Margin="0,24,0,8" />
-            <editing:RichTextEditor x:Name="ContentEditor" Grid.Row="3"
+            <editing:RichTextEditor x:Name="ContentEditor" Grid.Row="1" Margin="24,16,24,0"
                                     Phrase="{Binding}"
                                     EditorFontFamily="{Binding DataContext.EditorFontName, RelativeSource={RelativeSource AncestorType=Window}}"
                                     EditorFontSize="{Binding DataContext.EditorFontSize, RelativeSource={RelativeSource AncestorType=Window}}" />
 
-            <!-- Triggers -->
-            <StackPanel Grid.Row="4" Margin="0,24,0,0">
+            <StackPanel Grid.Row="2" Margin="24,20,24,20" SizeChanged="OnEditorPartSizeChanged">
               <TextBlock Style="{StaticResource Velotext.SectionLabel}" Text="Triggers" />
-              <ScrollViewer MaxHeight="200" VerticalScrollBarVisibility="Auto" IsTabStop="False">
-                <ItemsControl ItemsSource="{Binding Triggers}" IsTabStop="False">
-                  <ItemsControl.ItemTemplate>
-                    <DataTemplate DataType="{x:Type vm:TriggerViewModel}">
-                      <StackPanel Margin="0,0,0,12">
-                        <Grid>
-                          <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="140" />
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                          </Grid.ColumnDefinitions>
-                          <ComboBox SelectedIndex="{Binding Kind, Converter={StaticResource EnumIndex}}" Margin="0,0,8,0"
-                                    AutomationProperties.Name="Trigger type">
-                            <ComboBoxItem Content="Typed text" />
-                            <ComboBoxItem Content="Hotkey" />
-                          </ComboBox>
-                          <TextBox Grid.Column="1" Text="{Binding Text, UpdateSourceTrigger=PropertyChanged}" Padding="12,4"
-                                   FontFamily="Cascadia Mono, Consolas"
-                                   AutomationProperties.Name="Trigger text"
-                                   Visibility="{Binding IsTypedText, Converter={StaticResource Visible}}" />
-                          <editing:HotkeyBox Grid.Column="1" Gesture="{Binding Gesture}" Padding="12,4"
-                                             AutomationProperties.Name="Hotkey"
-                                             Visibility="{Binding IsHotkey, Converter={StaticResource Visible}}" />
-                          <Button Grid.Column="2" Style="{StaticResource Velotext.IconButton}" Margin="4,0,0,0"
-                                  Command="{Binding DataContext.RemoveTriggerCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                  CommandParameter="{Binding}"
-                                  AutomationProperties.Name="Delete trigger" ToolTip="Delete trigger">
-                            <views:Glyph Style="{StaticResource Velotext.Icon}" Text="&#xE711;" FontSize="12" />
-                          </Button>
-                        </Grid>
-                        <WrapPanel Margin="148,8,0,0" Visibility="{Binding IsTypedText, Converter={StaticResource Visible}}">
-                          <ToggleButton Style="{StaticResource Velotext.Chip}" IsChecked="{Binding CaseSensitive}" Content="Match case"
-                                        ToolTip="Fires only when you type the same capital and small letters." />
-                          <ToggleButton Style="{StaticResource Velotext.Chip}" IsChecked="{Binding Immediate}" Content="Expand immediately"
-                                        ToolTip="Inserts the phrase when you type the last character. When off, Velotext waits for a space, Enter or punctuation." />
-                          <ToggleButton Style="{StaticResource Velotext.Chip}" IsChecked="{Binding WordStart}" Content="Start of word"
-                                        ToolTip="Fires only when the trigger starts a word." />
-                        </WrapPanel>
-                        <StackPanel Orientation="Horizontal" Margin="148,8,0,0" Visibility="{Binding HasProblem, Converter={StaticResource Visible}}">
-                          <views:Glyph FontSize="12" Margin="0,0,8,0" VerticalAlignment="Top">
-                            <views:Glyph.Style>
-                              <Style TargetType="views:Glyph" BasedOn="{StaticResource Velotext.Icon}">
-                                <Setter Property="Text" Value="&#xE7BA;" />
-                                <Setter Property="Foreground" Value="{DynamicResource Velotext.Warn}" />
-                                <Style.Triggers>
-                                  <DataTrigger Binding="{Binding IsError}" Value="True">
-                                    <Setter Property="Text" Value="&#xEA39;" />
-                                    <Setter Property="Foreground" Value="{DynamicResource Velotext.Err}" />
-                                  </DataTrigger>
-                                  <DataTrigger Binding="{Binding IsEmpty}" Value="True">
-                                    <Setter Property="Text" Value="&#xE946;" />
-                                    <Setter Property="Foreground" Value="{DynamicResource TextFillColorTertiaryBrush}" />
-                                  </DataTrigger>
-                                </Style.Triggers>
-                              </Style>
-                            </views:Glyph.Style>
-                          </views:Glyph>
-                          <TextBlock Text="{Binding Problem}" TextWrapping="Wrap" MaxWidth="560" FontSize="{StaticResource Velotext.CaptionSize}">
-                            <TextBlock.Style>
-                              <Style TargetType="TextBlock">
-                                <Setter Property="Foreground" Value="{DynamicResource Velotext.Warn}" />
-                                <Style.Triggers>
-                                  <DataTrigger Binding="{Binding IsError}" Value="True">
-                                    <Setter Property="Foreground" Value="{DynamicResource Velotext.Err}" />
-                                  </DataTrigger>
-                                  <DataTrigger Binding="{Binding IsEmpty}" Value="True">
-                                    <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
-                                  </DataTrigger>
-                                </Style.Triggers>
-                              </Style>
-                            </TextBlock.Style>
-                          </TextBlock>
-                        </StackPanel>
+              <ItemsControl ItemsSource="{Binding Triggers}" IsTabStop="False">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate DataType="{x:Type vm:TriggerViewModel}">
+                    <StackPanel Margin="0,0,0,12">
+                      <Grid>
+                        <Grid.ColumnDefinitions>
+                          <ColumnDefinition Width="140" />
+                          <ColumnDefinition Width="*" />
+                          <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <ComboBox SelectedIndex="{Binding Kind, Converter={StaticResource EnumIndex}}" Margin="0,0,8,0"
+                                  AutomationProperties.Name="Trigger type">
+                          <ComboBoxItem Content="Typed text" />
+                          <ComboBoxItem Content="Hotkey" />
+                        </ComboBox>
+                        <TextBox Grid.Column="1" Text="{Binding Text, UpdateSourceTrigger=PropertyChanged}" Padding="12,4" VerticalContentAlignment="Center"
+                                 FontFamily="{StaticResource Velotext.MonoFont}"
+                                 AutomationProperties.Name="Trigger text"
+                                 Visibility="{Binding IsTypedText, Converter={StaticResource Visible}}" />
+                        <editing:HotkeyBox Grid.Column="1" Gesture="{Binding Gesture}" Padding="12,4" VerticalContentAlignment="Center"
+                                           AutomationProperties.Name="Hotkey"
+                                           Visibility="{Binding IsHotkey, Converter={StaticResource Visible}}" />
+                        <Button Grid.Column="2" Style="{StaticResource Velotext.IconButton}" Margin="4,0,0,0"
+                                Command="{Binding DataContext.RemoveTriggerCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                CommandParameter="{Binding}"
+                                AutomationProperties.Name="Delete trigger" ToolTip="Delete trigger">
+                          <views:Glyph Style="{StaticResource Velotext.Icon}" Text="&#xE711;" FontSize="12" />
+                        </Button>
+                      </Grid>
+                      <WrapPanel Margin="140,8,0,0" Visibility="{Binding IsTypedText, Converter={StaticResource Visible}}">
+                        <ToggleButton Style="{StaticResource Velotext.Chip}" IsChecked="{Binding CaseSensitive}" Content="Match case"
+                                      ToolTip="Fires only when you type the same capital and small letters." />
+                        <ToggleButton Style="{StaticResource Velotext.Chip}" IsChecked="{Binding Immediate}" Content="Expand immediately"
+                                      ToolTip="Inserts the phrase when you type the last character. When off, Velotext waits for a space, Enter or punctuation." />
+                        <ToggleButton Style="{StaticResource Velotext.Chip}" IsChecked="{Binding WordStart}" Content="Start of word"
+                                      ToolTip="Fires only when the trigger starts a word." />
+                      </WrapPanel>
+                      <StackPanel Orientation="Horizontal" Margin="140,8,0,0" Visibility="{Binding HasProblem, Converter={StaticResource Visible}}">
+                        <views:Glyph FontSize="12" Margin="0,0,8,0" VerticalAlignment="Top">
+                          <views:Glyph.Style>
+                            <Style TargetType="views:Glyph" BasedOn="{StaticResource Velotext.Icon}">
+                              <Setter Property="Text" Value="&#xE7BA;" />
+                              <Setter Property="Foreground" Value="{DynamicResource Velotext.Warn}" />
+                              <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsError}" Value="True">
+                                  <Setter Property="Text" Value="&#xEA39;" />
+                                  <Setter Property="Foreground" Value="{DynamicResource Velotext.Err}" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding IsEmpty}" Value="True">
+                                  <Setter Property="Text" Value="&#xE946;" />
+                                  <Setter Property="Foreground" Value="{DynamicResource Velotext.TextMuted}" />
+                                </DataTrigger>
+                              </Style.Triggers>
+                            </Style>
+                          </views:Glyph.Style>
+                        </views:Glyph>
+                        <TextBlock Text="{Binding Problem}" TextWrapping="Wrap" MaxWidth="560" FontSize="{StaticResource Velotext.CaptionSize}">
+                          <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                              <Setter Property="Foreground" Value="{DynamicResource Velotext.Warn}" />
+                              <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsError}" Value="True">
+                                  <Setter Property="Foreground" Value="{DynamicResource Velotext.Err}" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding IsEmpty}" Value="True">
+                                  <Setter Property="Foreground" Value="{DynamicResource Velotext.TextMuted}" />
+                                </DataTrigger>
+                              </Style.Triggers>
+                            </Style>
+                          </TextBlock.Style>
+                        </TextBlock>
                       </StackPanel>
-                    </DataTemplate>
-                  </ItemsControl.ItemTemplate>
-                </ItemsControl>
-              </ScrollViewer>
+                    </StackPanel>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
               <StackPanel Orientation="Horizontal">
                 <Button Style="{StaticResource Velotext.ToolbarButton}" AutomationProperties.Name="Add typed text trigger" Command="{Binding AddTypedTriggerCommand}">
                   <StackPanel Orientation="Horizontal">
@@ -544,54 +723,51 @@
                   </StackPanel>
                 </Button>
               </StackPanel>
-            </StackPanel>
-
-            <!-- Where the phrase is inserted -->
-            <StackPanel Grid.Row="5" Orientation="Horizontal" Margin="0,16,0,0">
-              <TextBlock Text="Insert into" VerticalAlignment="Center" Margin="0,0,12,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-              <ComboBox Width="220" SelectedIndex="{Binding Output, Converter={StaticResource EnumIndex}}" AutomationProperties.Name="Insert into">
-                <ComboBoxItem Content="Active application" />
-                <ComboBoxItem Content="Clipboard only" />
-              </ComboBox>
+              <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
+                <TextBlock Text="Insert into" VerticalAlignment="Center" Margin="0,0,12,0" Foreground="{DynamicResource Velotext.TextMuted}" />
+                <ComboBox Width="220" SelectedIndex="{Binding Output, Converter={StaticResource EnumIndex}}" AutomationProperties.Name="Insert into">
+                  <ComboBoxItem Content="Active application" />
+                  <ComboBoxItem Content="Clipboard only" />
+                </ComboBox>
+              </StackPanel>
             </StackPanel>
           </Grid>
-          </ScrollViewer>
-        </Grid>
-      </Border>
+        </ScrollViewer>
+      </Grid>
     </Grid>
 
     <!-- Status bar -->
-    <DockPanel Grid.Row="3" Margin="20,8,20,8" LastChildFill="False">
-      <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
-        <Ellipse Width="8" Height="8" Margin="0,0,8,0" VerticalAlignment="Center">
-          <Ellipse.Style>
-            <Style TargetType="Ellipse">
-              <Setter Property="Fill" Value="{DynamicResource Velotext.Ok}" />
-              <Style.Triggers>
-                <DataTrigger Binding="{Binding IsPaused}" Value="True">
-                  <Setter Property="Fill" Value="{DynamicResource Velotext.Warn}" />
-                </DataTrigger>
-              </Style.Triggers>
-            </Style>
-          </Ellipse.Style>
-        </Ellipse>
-        <TextBlock Text="{Binding ExpansionStatus}" VerticalAlignment="Center" FontSize="{StaticResource Velotext.CaptionSize}" />
-        <TextBlock Text="{Binding PhraseCountText}" Margin="24,0,0,0" VerticalAlignment="Center" FontSize="{StaticResource Velotext.CaptionSize}"
-                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-        <Button Margin="16,0,0,0" Padding="8,0" AutomationProperties.Name="{Binding ProblemButtonName}" Command="{Binding ShowNextProblemCommand}" Style="{StaticResource Velotext.ToolbarButton}"
-                Visibility="{Binding ProblemCountText, Converter={StaticResource VisibleWhenSet}}" ToolTip="Show the next phrase with a trigger problem">
-          <StackPanel Orientation="Horizontal">
-            <views:Glyph Style="{StaticResource Velotext.Icon}" Text="&#xE7BA;" FontSize="12" Foreground="{DynamicResource Velotext.Warn}" Margin="0,0,8,0" />
-            <TextBlock Text="{Binding ProblemCountText}" FontSize="{StaticResource Velotext.CaptionSize}" />
-          </StackPanel>
-        </Button>
-      </StackPanel>
-      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-        <views:Glyph Style="{StaticResource Velotext.Icon}" Text="&#xEA39;" FontSize="12" Foreground="{DynamicResource Velotext.Err}" Margin="0,0,8,0"
-                     Visibility="{Binding IsSaveFailed, Converter={StaticResource Visible}}" />
-        <TextBlock Text="{Binding SaveStatus}" VerticalAlignment="Center" FontSize="{StaticResource Velotext.CaptionSize}"
-                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-      </StackPanel>
-    </DockPanel>
+    <Border Grid.Row="3" BorderBrush="{DynamicResource Velotext.StrokeSubtle}" BorderThickness="0,1,0,0">
+      <DockPanel Margin="12,0,12,0" LastChildFill="False">
+        <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
+          <Ellipse Width="8" Height="8" Margin="0,0,8,0" VerticalAlignment="Center">
+            <Ellipse.Style>
+              <Style TargetType="Ellipse">
+                <Setter Property="Fill" Value="{DynamicResource Velotext.Ok}" />
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding IsPaused}" Value="True">
+                    <Setter Property="Fill" Value="{DynamicResource Velotext.Warn}" />
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </Ellipse.Style>
+          </Ellipse>
+          <TextBlock Text="{Binding ExpansionStatus}" VerticalAlignment="Center" FontSize="{StaticResource Velotext.CaptionSize}" />
+          <Button Margin="16,0,0,0" Padding="8,0" MinHeight="24" AutomationProperties.Name="{Binding ProblemButtonName}" Command="{Binding ShowNextProblemCommand}" Style="{StaticResource Velotext.ToolbarButton}"
+                  Visibility="{Binding ProblemCountText, Converter={StaticResource VisibleWhenSet}}" ToolTip="Show the next phrase with a trigger problem">
+            <StackPanel Orientation="Horizontal">
+              <views:Glyph Style="{StaticResource Velotext.Icon}" Text="&#xE7BA;" FontSize="12" Foreground="{DynamicResource Velotext.Warn}" Margin="0,0,8,0" />
+              <TextBlock Text="{Binding ProblemCountText}" FontSize="{StaticResource Velotext.CaptionSize}" />
+            </StackPanel>
+          </Button>
+        </StackPanel>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+          <views:Glyph Style="{StaticResource Velotext.Icon}" Text="&#xEA39;" FontSize="12" Foreground="{DynamicResource Velotext.Err}" Margin="0,0,8,0"
+                       Visibility="{Binding IsSaveFailed, Converter={StaticResource Visible}}" />
+          <TextBlock Text="{Binding SaveStatus}" VerticalAlignment="Center" FontSize="{StaticResource Velotext.CaptionSize}"
+                     Foreground="{DynamicResource Velotext.TextMuted}" />
+        </StackPanel>
+      </DockPanel>
+    </Border>
   </Grid>
 </Window>

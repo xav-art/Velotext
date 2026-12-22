@@ -5,7 +5,7 @@
              xmlns:views="clr-namespace:Velotext.App.Views"
              x:Name="Root">
   <DockPanel>
-    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
+    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,6">
       <ToggleButton x:Name="BoldButton" Style="{StaticResource Velotext.FormatToggle}" Click="OnBold"
                     ToolTip="Bold (Ctrl+B)" AutomationProperties.Name="Bold">
         <TextBlock Text="B" FontWeight="Bold" />
@@ -22,7 +22,7 @@
                     ToolTip="Strikethrough" AutomationProperties.Name="Strikethrough">
         <TextBlock Text="S" TextDecorations="Strikethrough" />
       </ToggleButton>
-      <Rectangle Width="1" Margin="8,6" Fill="{DynamicResource Velotext.StrokeSubtle}" />
+      <Rectangle Width="1" Margin="6,5" Fill="{DynamicResource Velotext.StrokeSubtle}" />
       <Button Style="{StaticResource Velotext.FormatButton}" Click="OnBullets"
               ToolTip="Bulleted list" AutomationProperties.Name="Bulleted list">
         <views:Glyph Style="{StaticResource Velotext.Icon}" Text="&#xE8FD;" />
@@ -39,7 +39,7 @@
               ToolTip="Increase list level (Ctrl+T)" AutomationProperties.Name="Increase list level">
         <views:Glyph Style="{StaticResource Velotext.Icon}" Text="&#xE291;" />
       </Button>
-      <Rectangle Width="1" Margin="8,6" Fill="{DynamicResource Velotext.StrokeSubtle}" />
+      <Rectangle Width="1" Margin="6,5" Fill="{DynamicResource Velotext.StrokeSubtle}" />
       <Button Style="{StaticResource Velotext.FormatButton}" Click="OnLink"
               ToolTip="Add or change a link" AutomationProperties.Name="Link">
         <views:Glyph Style="{StaticResource Velotext.Icon}" Text="&#xE71B;" />
@@ -54,7 +54,8 @@
                  AcceptsReturn="True"
                  VerticalScrollBarVisibility="Auto"
                  Padding="8,8"
-                 MinHeight="160"
+                 BorderThickness="1"
+                 MinHeight="120"
                  AutomationProperties.Name="Phrase text"
                  TextChanged="OnTextChanged"
                  SelectionChanged="OnSelectionChanged"

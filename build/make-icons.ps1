@@ -1,4 +1,4 @@
-# Velotext: draws the Velotext app and tray icons (a "V" and a text caret on a warm tile) and writes .ico files.
+# Velotext: draws the Velotext app and tray icons (a "V" and a text caret on a deep teal tile, the caret in copper) and writes .ico files.
 # Copyright (c) 2026 Velotext contributors. Licensed under the MIT License.
 #
 # Run from any folder: powershell -ExecutionPolicy Bypass -File build\make-icons.ps1
@@ -13,7 +13,7 @@ $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName PresentationCore, PresentationFramework, WindowsBase
 
 function New-IconPng {
-    param([int]$Size, [string]$TileColor, [bool]$WithCaret)
+    param([int]$Size, [string]$TileColor, [bool]$WithCaret, [string]$CaretColor = '#E0A07A')
 
     $visual = New-Object System.Windows.Media.DrawingVisual
     $dc = $visual.RenderOpen()
@@ -36,7 +36,7 @@ function New-IconPng {
     $dc.DrawGeometry($null, $pen, $geometry)
 
     if ($WithCaret) {
-        $caret = New-Object System.Windows.Media.Pen ([System.Windows.Media.Brushes]::White), ($s * 0.07)
+        $caret = New-Object System.Windows.Media.Pen ([System.Windows.Media.BrushConverter]::new().ConvertFromString($CaretColor)), ($s * 0.07)
         $caret.StartLineCap = 'Round'
         $caret.EndLineCap = 'Round'
         $dc.DrawLine($caret, (New-Object System.Windows.Point ($s * 0.82), ($s * 0.28)), (New-Object System.Windows.Point ($s * 0.82), ($s * 0.74)))
@@ -85,8 +85,8 @@ function Write-Ico {
 if (-not $OutputDirectory) { $OutputDirectory = Join-Path (Split-Path -Parent $MyInvocation.MyCommand.Path) '..\src\Velotext.App\Assets' }
 $OutputDirectory = [System.IO.Path]::GetFullPath($OutputDirectory)
 New-Item -ItemType Directory -Force $OutputDirectory | Out-Null
-$active = '#C8553D'
-$paused = '#8A817A'
+$active = '#124E66'
+$paused = '#6E8088'
 Write-Ico -Path (Join-Path $OutputDirectory 'velotext.ico') -Sizes 16, 20, 24, 32, 40, 48, 64, 128, 256 -TileColor $active
 Write-Ico -Path (Join-Path $OutputDirectory 'tray.ico') -Sizes 16, 20, 24, 32, 40, 48 -TileColor $active
 Write-Ico -Path (Join-Path $OutputDirectory 'tray-paused.ico') -Sizes 16, 20, 24, 32, 40, 48 -TileColor $paused

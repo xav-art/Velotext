@@ -50,7 +50,7 @@ The screenshots show made-up demo phrases.
 - **Pause and resume** from the tray icon, the main window or an optional hotkey.
 - **Import and export** folders as `.velotext` files to share phrases with colleagues. Before an import, Velotext
   lists every trigger, hotkey and link site in the file and warns about links whose text names another site.
-- Dark, light or Windows theme. Highlights use your Windows accent color, unless it is too hard to read on the background.
+- Dark, light or Windows theme. Windows high contrast is supported too.
 
 ## Install
 
