@@ -1,4 +1,4 @@
-# Velotext: draws the Velotext app and tray icons (a "V" and a text caret on a deep teal tile, the caret in copper) and writes .ico files.
+# Velotext: draws the Velotext app and tray icons (a white "V" on a deep teal tile) and writes .ico files.
 # Copyright (c) 2026 Velotext contributors. Licensed under the MIT License.
 #
 # Run from any folder: powershell -ExecutionPolicy Bypass -File build\make-icons.ps1
@@ -13,7 +13,7 @@ $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName PresentationCore, PresentationFramework, WindowsBase
 
 function New-IconPng {
-    param([int]$Size, [string]$TileColor, [bool]$WithCaret, [string]$CaretColor = '#E0A07A')
+    param([int]$Size, [string]$TileColor)
 
     $visual = New-Object System.Windows.Media.DrawingVisual
     $dc = $visual.RenderOpen()
@@ -26,21 +26,13 @@ function New-IconPng {
     $pen.StartLineCap = 'Round'
     $pen.EndLineCap = 'Round'
     $pen.LineJoin = 'Round'
-    $shift = if ($WithCaret) { -0.06 } else { 0 }
     $figure = New-Object System.Windows.Media.PathFigure
-    $figure.StartPoint = New-Object System.Windows.Point ($s * (0.27 + $shift)), ($s * 0.30)
-    $figure.Segments.Add((New-Object System.Windows.Media.LineSegment (New-Object System.Windows.Point ($s * (0.50 + $shift)), ($s * 0.72)), $true))
-    $figure.Segments.Add((New-Object System.Windows.Media.LineSegment (New-Object System.Windows.Point ($s * (0.73 + $shift)), ($s * 0.30)), $true))
+    $figure.StartPoint = New-Object System.Windows.Point ($s * 0.27), ($s * 0.30)
+    $figure.Segments.Add((New-Object System.Windows.Media.LineSegment (New-Object System.Windows.Point ($s * 0.50), ($s * 0.72)), $true))
+    $figure.Segments.Add((New-Object System.Windows.Media.LineSegment (New-Object System.Windows.Point ($s * 0.73), ($s * 0.30)), $true))
     $geometry = New-Object System.Windows.Media.PathGeometry
     $geometry.Figures.Add($figure)
     $dc.DrawGeometry($null, $pen, $geometry)
-
-    if ($WithCaret) {
-        $caret = New-Object System.Windows.Media.Pen ([System.Windows.Media.BrushConverter]::new().ConvertFromString($CaretColor)), ($s * 0.07)
-        $caret.StartLineCap = 'Round'
-        $caret.EndLineCap = 'Round'
-        $dc.DrawLine($caret, (New-Object System.Windows.Point ($s * 0.82), ($s * 0.28)), (New-Object System.Windows.Point ($s * 0.82), ($s * 0.74)))
-    }
 
     $dc.Close()
     $bitmap = New-Object System.Windows.Media.Imaging.RenderTargetBitmap $Size, $Size, 96, 96, ([System.Windows.Media.PixelFormats]::Pbgra32)
@@ -55,7 +47,7 @@ function New-IconPng {
 function Write-Ico {
     param([string]$Path, [int[]]$Sizes, [string]$TileColor)
 
-    $images = foreach ($size in $Sizes) { , (New-IconPng -Size $size -TileColor $TileColor -WithCaret ($size -ge 24)) }
+    $images = foreach ($size in $Sizes) { , (New-IconPng -Size $size -TileColor $TileColor) }
     $writer = New-Object System.IO.BinaryWriter ([System.IO.File]::Create($Path))
     try {
         $writer.Write([uint16]0)
@@ -90,5 +82,5 @@ $paused = '#6E8088'
 Write-Ico -Path (Join-Path $OutputDirectory 'velotext.ico') -Sizes 16, 20, 24, 32, 40, 48, 64, 128, 256 -TileColor $active
 Write-Ico -Path (Join-Path $OutputDirectory 'tray.ico') -Sizes 16, 20, 24, 32, 40, 48 -TileColor $active
 Write-Ico -Path (Join-Path $OutputDirectory 'tray-paused.ico') -Sizes 16, 20, 24, 32, 40, 48 -TileColor $paused
-[System.IO.File]::WriteAllBytes((Join-Path $OutputDirectory 'velotext-256.png'), (New-IconPng -Size 256 -TileColor $active -WithCaret $true))
+[System.IO.File]::WriteAllBytes((Join-Path $OutputDirectory 'velotext-256.png'), (New-IconPng -Size 256 -TileColor $active))
 Write-Output "Icons written to $OutputDirectory"
