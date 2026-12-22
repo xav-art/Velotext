@@ -48,9 +48,15 @@ public static class TriggerValidator
 {
     /// <summary>Validates all triggers in the library.</summary>
     /// <param name="library">The library to check.</param>
-    public static IReadOnlyList<TriggerIssue> Validate(PhraseLibrary library)
+    public static IReadOnlyList<TriggerIssue> Validate(PhraseLibrary library) => Validate(library, TriggerIndex.FromLibrary(library));
+
+    /// <summary>Validates all triggers with an index that was already built, so one library change builds it only once.</summary>
+    /// <param name="library">The library to check.</param>
+    /// <param name="index">The index of the same library (see <see cref="TriggerIndex.FromLibrary"/>).</param>
+    public static IReadOnlyList<TriggerIssue> Validate(PhraseLibrary library, TriggerIndex index)
     {
         ArgumentNullException.ThrowIfNull(library);
+        ArgumentNullException.ThrowIfNull(index);
         var issues = new List<TriggerIssue>();
         var phrases = library.EnumeratePhrases().ToList();
         var descriptions = phrases.ToDictionary(p => p.Id, p => p.Description);
@@ -73,7 +79,7 @@ public static class TriggerValidator
             }
         }
 
-        ValidateAutotexts(autotexts, descriptions, issues);
+        ValidateAutotexts(autotexts, descriptions, index, issues);
         ValidateHotkeys(hotkeys, descriptions, issues);
         return issues;
     }
@@ -81,6 +87,7 @@ public static class TriggerValidator
     private static void ValidateAutotexts(
         List<(Phrase Phrase, int Position, AutotextTrigger Trigger)> autotexts,
         Dictionary<Guid, string> descriptions,
+        TriggerIndex index,
         List<TriggerIssue> issues)
     {
         var usable = new List<(Phrase Phrase, int Position, AutotextTrigger Trigger)>();
@@ -97,23 +104,23 @@ public static class TriggerValidator
             }
         }
 
-        // Duplicates: the first one in library order wins.
+        // Duplicates: the first one in library order wins. Only triggers of the same kind and text (ignoring
+        // case) can overlap, so three lookups find the first earlier overlap without comparing every pair.
         var duplicates = new HashSet<AutotextTrigger>(ReferenceEqualityComparer.Instance);
+        var immediate = new FirstUses();
+        var delimited = new FirstUses();
         for (var i = 0; i < usable.Count; i++)
         {
-            for (var j = 0; j < i; j++)
+            var later = usable[i].Trigger;
+            if ((later.Immediate ? immediate : delimited).FindAndAdd(later, i) is { } first)
             {
-                var earlier = usable[j];
-                var overlap = Overlap(earlier.Trigger, usable[i].Trigger);
-                if (overlap == TriggerOverlap.None)
-                {
-                    continue;
-                }
+                var earlier = usable[first];
+                var overlap = Overlap(earlier.Trigger, later);
 
                 // Only a full duplicate never fires; a partial one still fires sometimes, so it is also checked for blockers.
                 if (overlap == TriggerOverlap.Full)
                 {
-                    duplicates.Add(usable[i].Trigger);
+                    duplicates.Add(later);
                 }
 
                 var owner = descriptions[earlier.Phrase.Id];
@@ -126,12 +133,11 @@ public static class TriggerValidator
                     _ => new TriggerIssue(usable[i].Phrase.Id, usable[i].Position, IssueSeverity.Warning,
                         string.Create(CultureInfo.InvariantCulture, $"If you type \"{earlier.Trigger.Text}\" exactly, Velotext inserts \"{owner}\". Turn on Match case or change this trigger.")),
                 });
-                break;
             }
         }
 
         // Blocked: another trigger fires while this one is being typed.
-        var index = TriggerIndex.Build(usable.Select(u => new AutotextEntry(u.Phrase.Id, u.Trigger)));
+        var matcher = new AutotextMatcher { Index = index };
         foreach (var item in usable)
         {
             if (duplicates.Contains(item.Trigger))
@@ -139,7 +145,7 @@ public static class TriggerValidator
                 continue;
             }
 
-            var blocker = FindBlocker(item.Trigger, index);
+            var blocker = FindBlocker(item.Trigger, matcher);
             if (blocker is not null)
             {
                 issues.Add(new TriggerIssue(
@@ -239,9 +245,9 @@ public static class TriggerValidator
         return casing == TriggerOverlap.Full && earlier.WordStart && !later.WordStart ? TriggerOverlap.AtWordStart : casing;
     }
 
-    private static AutotextEntry? FindBlocker(AutotextTrigger trigger, TriggerIndex index)
+    private static AutotextEntry? FindBlocker(AutotextTrigger trigger, AutotextMatcher matcher)
     {
-        var matcher = new AutotextMatcher { Index = index };
+        matcher.Reset();
         var text = trigger.Text;
         for (var i = 0; i < text.Length; i++)
         {
@@ -263,5 +269,50 @@ public static class TriggerValidator
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// Remembers where each trigger text was first used, for triggers of one kind (immediate or delimiter).
+    /// It answers the same question as comparing a trigger with every earlier one through <see cref="Overlap"/>.
+    /// </summary>
+    private sealed class FirstUses
+    {
+        private readonly Dictionary<string, int> _anyCase = new(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string, int> _caseInsensitive = new(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string, int> _exact = new(StringComparer.Ordinal);
+
+        /// <summary>Returns the position of the first earlier trigger that overlaps this one, then adds this one.</summary>
+        /// <param name="trigger">The trigger.</param>
+        /// <param name="position">Its position in library order.</param>
+        public int? FindAndAdd(AutotextTrigger trigger, int position)
+        {
+            int? found = null;
+            if (!trigger.CaseSensitive)
+            {
+                found = _anyCase.TryGetValue(trigger.Text, out var any) ? any : null;
+            }
+            else
+            {
+                // A case-sensitive trigger overlaps only a case-insensitive one or the same exact text.
+                if (_caseInsensitive.TryGetValue(trigger.Text, out var insensitive))
+                {
+                    found = insensitive;
+                }
+
+                if (_exact.TryGetValue(trigger.Text, out var exact) && (found is null || exact < found))
+                {
+                    found = exact;
+                }
+            }
+
+            _anyCase.TryAdd(trigger.Text, position);
+            _exact.TryAdd(trigger.Text, position);
+            if (!trigger.CaseSensitive)
+            {
+                _caseInsensitive.TryAdd(trigger.Text, position);
+            }
+
+            return found;
+        }
     }
 }

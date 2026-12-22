@@ -74,6 +74,10 @@ public sealed partial class SettingsViewModel : ObservableObject
     [ObservableProperty]
     private string _fontName;
 
+    /// <summary>Installed font families for the font picker, empty until <see cref="LoadFontNames"/>.</summary>
+    [ObservableProperty]
+    private IReadOnlyList<string> _fontNames = [];
+
     /// <summary>Font size in points.</summary>
     [ObservableProperty]
     private double _fontSize;
@@ -124,8 +128,14 @@ public sealed partial class SettingsViewModel : ObservableObject
     /// <summary>The Velotext version.</summary>
     public static string Version => string.Create(CultureInfo.InvariantCulture, $"Version {typeof(SettingsViewModel).Assembly.GetName().Version?.ToString(3)}");
 
-    /// <summary>Installed font families for the font picker.</summary>
-    public IReadOnlyList<string> FontNames { get; } = [.. System.Windows.Media.Fonts.SystemFontFamilies.Select(f => f.Source).Order(StringComparer.CurrentCultureIgnoreCase)];
+    /// <summary>Reads the installed font families the first time the user goes to the font picker; reading them all takes time and memory.</summary>
+    public void LoadFontNames()
+    {
+        if (FontNames.Count == 0)
+        {
+            FontNames = [.. System.Windows.Media.Fonts.SystemFontFamilies.Select(f => f.Source).Order(StringComparer.CurrentCultureIgnoreCase)];
+        }
+    }
 
     /// <summary>Re-reads the pause hotkey problem (after hotkey registration finished).</summary>
     public void RefreshPauseHotkeyProblem() => OnPropertyChanged(nameof(PauseHotkeyProblem));

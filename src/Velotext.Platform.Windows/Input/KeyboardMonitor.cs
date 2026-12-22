@@ -28,6 +28,7 @@ public sealed partial class KeyboardMonitor : Expansion.ISequencerHost, IDisposa
 {
     private const nuint TickTimerId = 1;
     private const uint TickIntervalMilliseconds = 200;
+    private const int TicksPerHookCheck = 5;
     private const int SilentHookMilliseconds = 1000;
     private const int ReinstallIntervalMilliseconds = 60_000;
     private const int VkLWin = 0x5B;
@@ -47,6 +48,7 @@ public sealed partial class KeyboardMonitor : Expansion.ISequencerHost, IDisposa
     private uint _lastHookCall;
     private int _lastWatchdogReinstall = Environment.TickCount - ReinstallIntervalMilliseconds;
     private bool _watchdogLogged;
+    private int _ticksSinceHookCheck;
 
     // Shift, Ctrl, Alt and Win as the user physically holds them, and the Alt or Win release mask.
     private readonly PhysicalKeyboardState _keyboard = new();
@@ -329,7 +331,14 @@ public sealed partial class KeyboardMonitor : Expansion.ISequencerHost, IDisposa
         if (message == NativeMethods.WmTimer && (nuint)wParam == TickTimerId)
         {
             _sequencer?.Tick();
-            CheckHookAlive();
+
+            // Held keys need the short tick; a lost hook does not, so its check runs once a second.
+            if (++_ticksSinceHookCheck >= TicksPerHookCheck)
+            {
+                _ticksSinceHookCheck = 0;
+                CheckHookAlive();
+            }
+
             return 0;
         }
 

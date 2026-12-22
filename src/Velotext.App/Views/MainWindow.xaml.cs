@@ -4,6 +4,7 @@
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Data;
 using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -15,10 +16,13 @@ namespace Velotext.App.Views;
 /// <summary>The main window. Closing it hides it; Velotext keeps running in the tray.</summary>
 public sealed partial class MainWindow : Window
 {
+    private static readonly Predicate<object> s_isVisible = node => node is TreeNodeViewModel { IsVisible: true };
+
     private readonly MainViewModel _viewModel;
     private Point _dragStart;
     private TreeNodeViewModel? _dragCandidate;
     private DropIndicatorAdorner? _dropIndicator;
+    private bool _refreshingLists;
 
     /// <summary>Creates the window.</summary>
     /// <param name="viewModel">The main view model.</param>
@@ -29,6 +33,7 @@ public sealed partial class MainWindow : Window
         DataContext = viewModel;
         viewModel.FocusPhraseNameRequested += OnFocusPhraseName;
         viewModel.FocusNodeRequested += OnFocusNode;
+        viewModel.FilterChanged += OnFilterChanged;
         ContentEditor.LinkRequested += (current, problem) => MessageDialog.Prompt(
             this,
             "Link address",
@@ -118,6 +123,7 @@ public sealed partial class MainWindow : Window
         ContentEditor.Flush();
         _viewModel.FocusPhraseNameRequested -= OnFocusPhraseName;
         _viewModel.FocusNodeRequested -= OnFocusNode;
+        _viewModel.FilterChanged -= OnFilterChanged;
         base.OnClosed(e);
     }
 
@@ -161,17 +167,13 @@ public sealed partial class MainWindow : Window
         });
     }
 
-    private static TreeViewItem? FindContainer(ItemsControl parent, object item)
+    private static T? FindDescendant<T>(DependencyObject parent)
+        where T : DependencyObject
     {
-        if (parent.ItemContainerGenerator.ContainerFromItem(item) is TreeViewItem direct)
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
         {
-            return direct;
-        }
-
-        foreach (var child in parent.Items)
-        {
-            if (parent.ItemContainerGenerator.ContainerFromItem(child) is TreeViewItem { IsExpanded: true } container
-                && FindContainer(container, item) is { } found)
+            var child = VisualTreeHelper.GetChild(parent, i);
+            if ((child as T ?? FindDescendant<T>(child)) is { } found)
             {
                 return found;
             }
@@ -180,25 +182,126 @@ public sealed partial class MainWindow : Window
         return null;
     }
 
+    /// <summary>
+    /// Returns the row of a node. The list builds rows only for what is on screen, so this walks down from the
+    /// top level and scrolls each folder on the way into view until its row exists.
+    /// </summary>
+    private TreeViewItem? RealizeContainer(TreeNodeViewModel node)
+    {
+        var path = new Stack<TreeNodeViewModel>();
+        for (var current = node; current is not null; current = current.Parent)
+        {
+            path.Push(current);
+        }
+
+        ItemsControl owner = Tree;
+        foreach (var step in path)
+        {
+            if (owner is TreeViewItem folder)
+            {
+                folder.IsExpanded = true;
+            }
+
+            owner.UpdateLayout();
+            if (owner.ItemContainerGenerator.ContainerFromItem(step) is not TreeViewItem item)
+            {
+                var index = owner.Items.IndexOf(step);
+                if (index < 0 || FindDescendant<VirtualizingStackPanel>(owner) is not { } panel)
+                {
+                    return null;
+                }
+
+                panel.BringIndexIntoViewPublic(index);
+                owner.UpdateLayout();
+                if (owner.ItemContainerGenerator.ContainerFromItem(step) is not TreeViewItem scrolled)
+                {
+                    return null;
+                }
+
+                item = scrolled;
+            }
+
+            owner = item;
+        }
+
+        return owner as TreeViewItem;
+    }
+
     private void OnFocusNode(object? sender, TreeNodeViewModel node)
     {
         // Wait until the tree has created the containers, then put keyboard focus on the node.
-        Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
-        {
-            if (FindContainer(Tree, node) is { } item)
-            {
-                item.BringIntoView();
-                item.Focus();
-            }
-            else
-            {
-                Tree.Focus();
-            }
-        });
+        Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () => FocusNode(node));
     }
 
-    private void OnTreeSelectionChanged(object sender, RoutedPropertyChangedEventArgs<object> e) =>
-        _viewModel.SelectedNode = e.NewValue as TreeNodeViewModel;
+    private void FocusNode(TreeNodeViewModel node)
+    {
+        if (RealizeContainer(node) is { } item)
+        {
+            item.BringIntoView();
+            item.Focus();
+        }
+        else
+        {
+            Tree.Focus();
+        }
+    }
+
+    private void OnTreeSelectionChanged(object sender, RoutedPropertyChangedEventArgs<object> e)
+    {
+        // Rebuilding rows moves the list's own selection (for example to the folder of a row that went away).
+        // That is not the user's choice, so the open phrase stays.
+        if (!_refreshingLists)
+        {
+            _viewModel.SelectedNode = e.NewValue as TreeNodeViewModel;
+        }
+    }
+
+    /// <summary>
+    /// Shows the rows that match the search. The lists are filtered, not hidden row by row: a hidden row has no
+    /// height, and a list that builds only the rows on screen would then build all of them.
+    /// </summary>
+    private void OnFilterChanged(object? sender, FilterChangedEventArgs e)
+    {
+        var hadFocus = Tree.IsKeyboardFocusWithin;
+        _refreshingLists = true;
+        try
+        {
+            foreach (var folder in e.Folders)
+            {
+                RefreshView(folder.Children, e.Filtering);
+            }
+
+            if (e.Roots)
+            {
+                RefreshView(_viewModel.TreeRoots, e.Filtering);
+            }
+
+            _viewModel.NormalizeSelection();
+        }
+        finally
+        {
+            _refreshingLists = false;
+        }
+
+        if (hadFocus && _viewModel.SelectedNode is { IsVisible: true } selected)
+        {
+            OnFocusNode(this, selected);
+        }
+    }
+
+    private static void RefreshView(IEnumerable<TreeNodeViewModel> nodes, bool filtering)
+    {
+        var view = CollectionViewSource.GetDefaultView(nodes);
+        var filter = filtering ? s_isVisible : null;
+        if (view.Filter != filter)
+        {
+            view.Filter = filter; // refreshes the view
+        }
+        else
+        {
+            view.Refresh();
+        }
+    }
 
     private void OnTreeKeyDown(object sender, KeyEventArgs e)
     {
@@ -284,7 +387,12 @@ public sealed partial class MainWindow : Window
         // Right-click selects the item first, so the context menu acts on what the user clicked.
         if (FindAncestor<TreeViewItem>(e.OriginalSource as DependencyObject) is { } item)
         {
-            item.IsSelected = true;
+            // Through the view model: a value set on the row itself would replace its binding.
+            if (item.DataContext is TreeNodeViewModel node)
+            {
+                node.IsSelected = true;
+            }
+
             item.Focus();
         }
     }

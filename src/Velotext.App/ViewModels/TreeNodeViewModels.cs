@@ -9,6 +9,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Velotext.Core.Model;
 using Velotext.Core.RichText;
+using Velotext.Core.Search;
 using Velotext.Core.Settings;
 using Velotext.Core.Validation;
 
@@ -128,6 +129,9 @@ public sealed partial class FolderViewModel : TreeNodeViewModel
         _ => 0,
     });
 
+    /// <summary>The phrase count as text, for the folder view.</summary>
+    public string PhraseCountText => PhraseCount == 1 ? "1 phrase" : string.Create(CultureInfo.InvariantCulture, $"{PhraseCount} phrases");
+
     /// <inheritdoc />
     public override LibraryNode ToModel() => new Folder
     {
@@ -145,6 +149,12 @@ public sealed partial class FolderViewModel : TreeNodeViewModel
         foreach (var node in e.NewItems?.OfType<TreeNodeViewModel>() ?? [])
         {
             node.Parent = this;
+        }
+
+        for (var folder = this; folder is not null; folder = folder.Parent)
+        {
+            folder.OnPropertyChanged(nameof(PhraseCount));
+            folder.OnPropertyChanged(nameof(PhraseCountText));
         }
 
         _context.MarkDirty();
@@ -264,7 +274,8 @@ public sealed partial class TriggerViewModel : ObservableObject
 public sealed partial class PhraseViewModel : TreeNodeViewModel
 {
     private readonly EditContext _context;
-    private bool _suppressChanges;
+    private Phrase? _model;
+    private string? _searchText;
 
     /// <summary>The phrase name shown in the tree.</summary>
     [ObservableProperty]
@@ -376,23 +387,14 @@ public sealed partial class PhraseViewModel : TreeNodeViewModel
         HasErrors = issues.Any(i => i.Severity == IssueSeverity.Error && i.TriggerPosition < Triggers.Count && !Triggers[i.TriggerPosition].IsEmpty);
     }
 
-    /// <summary>Replaces the content without marking the phrase as edited (used by undo of the editor).</summary>
-    /// <param name="content">The content.</param>
-    internal void LoadContent(RichDocument content)
-    {
-        _suppressChanges = true;
-        try
-        {
-            Content = content;
-        }
-        finally
-        {
-            _suppressChanges = false;
-        }
-    }
+    /// <summary>Name, content and triggers as searchable text, kept until the phrase changes or the search ends.</summary>
+    internal string SearchText => _searchText ??= PhraseSearch.TextOf((Phrase)ToModel());
 
-    /// <inheritdoc />
-    public override LibraryNode ToModel() => new Phrase
+    /// <summary>Drops the searchable text when a search ends, so it takes no memory between searches.</summary>
+    internal void ReleaseSearchText() => _searchText = null;
+
+    /// <summary>Converts the phrase to the library model. An unchanged phrase returns the same instance, so an edit rebuilds only itself.</summary>
+    public override LibraryNode ToModel() => _model ??= new Phrase
     {
         Id = Id,
         Description = string.IsNullOrWhiteSpace(Description) ? "Untitled phrase" : Description.Trim(),
@@ -405,24 +407,21 @@ public sealed partial class PhraseViewModel : TreeNodeViewModel
 
     partial void OnDescriptionChanged(string value) => Touch();
 
-    partial void OnContentChanged(RichDocument value)
-    {
-        if (!_suppressChanges)
-        {
-            Touch();
-        }
-    }
+    partial void OnContentChanged(RichDocument value) => Touch();
 
     partial void OnOutputChanged(OutputTarget value) => Touch();
 
     private void OnTriggerChanged()
     {
-        OnPropertyChanged(nameof(TriggerSummary));
         Touch();
+        OnPropertyChanged(nameof(TriggerSummary));
     }
 
     private void Touch()
     {
+        // Before anyone hears about the change, so nobody reads the old model or search text.
+        _model = null;
+        _searchText = null;
         ModifiedUtc = _context.Now;
         _context.MarkDirty();
     }

@@ -33,6 +33,22 @@ public enum DropPosition
 /// <param name="ExpandedFolderIds">Ids of the folders that are open, including "Recently used" and "Most used".</param>
 public sealed record MainViewState(Guid? SelectedId, IReadOnlySet<Guid> ExpandedFolderIds);
 
+/// <summary>Says which lists show other rows after a search changed or a hidden node was revealed.</summary>
+/// <param name="folders">Folders whose visible children changed.</param>
+/// <param name="roots">True when the visible top-level nodes changed.</param>
+/// <param name="filtering">True while a search is active.</param>
+public sealed class FilterChangedEventArgs(IReadOnlyCollection<FolderViewModel> folders, bool roots, bool filtering) : EventArgs
+{
+    /// <summary>Folders whose visible children changed.</summary>
+    public IReadOnlyCollection<FolderViewModel> Folders { get; } = folders;
+
+    /// <summary>True when the visible top-level nodes changed.</summary>
+    public bool Roots { get; } = roots;
+
+    /// <summary>True while a search is active; false when it ended and the lists show everything again.</summary>
+    public bool Filtering { get; } = filtering;
+}
+
 /// <summary>Pauses and resumes expansion.</summary>
 public interface IPauseControl
 {
@@ -70,11 +86,14 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     private bool _dirty;
     private bool _building;
+    private string _filteredQuery = string.Empty;
+    private bool _filterStale;
+    private HashSet<Guid>? _expandedBeforeSearch;
 
     /// <summary>The selected tree node.</summary>
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(DuplicateCommand), nameof(DeleteCommand), nameof(MoveUpCommand), nameof(MoveDownCommand), nameof(RenameCommand), nameof(MoveToFolderCommand), nameof(ExportCommand))]
-    [NotifyPropertyChangedFor(nameof(IsDashboardVisible), nameof(IsEmptyEditorVisible))]
+    [NotifyPropertyChangedFor(nameof(IsDashboardVisible), nameof(IsEmptyEditorVisible), nameof(SelectedFolder), nameof(ExportLabel))]
     private TreeNodeViewModel? _selectedNode;
 
     /// <summary>The phrase shown in the editor, or <c>null</c>.</summary>
@@ -84,12 +103,17 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     /// <summary>The search box text.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(NoMatchesText))]
+    [NotifyPropertyChangedFor(nameof(NoMatchesText), nameof(PhraseCountText))]
     private string _searchText = string.Empty;
 
     /// <summary>True when a search hides every phrase.</summary>
     [ObservableProperty]
     private bool _hasNoMatches;
+
+    /// <summary>Number of phrases that match the search.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PhraseCountText))]
+    private int _matchCount;
 
     /// <summary>True while expansion is paused.</summary>
     [ObservableProperty]
@@ -181,6 +205,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     /// <summary>Raised when the tree should move keyboard focus to a node (after delete, move or import).</summary>
     public event EventHandler<TreeNodeViewModel>? FocusNodeRequested;
 
+    /// <summary>Raised when the lists must show other rows (a search changed, or a hidden node was revealed).</summary>
+    public event EventHandler<FilterChangedEventArgs>? FilterChanged;
+
     /// <summary>Raised when the settings window should open.</summary>
     public event EventHandler? SettingsRequested;
 
@@ -199,8 +226,19 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     /// <summary>True while "Most used" is selected, so the right panel shows the dashboard.</summary>
     public bool IsDashboardVisible => ReferenceEquals(SelectedNode, MostUsed);
 
-    /// <summary>True when the right panel shows neither a phrase nor the dashboard.</summary>
-    public bool IsEmptyEditorVisible => EditorPhrase is null && !IsDashboardVisible;
+    /// <summary>The selected folder, shown in the right panel with its actions, or <c>null</c>.</summary>
+    public FolderViewModel? SelectedFolder => SelectedNode as FolderViewModel;
+
+    /// <summary>True when the right panel shows no phrase, no folder and no dashboard.</summary>
+    public bool IsEmptyEditorVisible => EditorPhrase is null && SelectedFolder is null && !IsDashboardVisible;
+
+    /// <summary>Label of the export command, which names what it exports.</summary>
+    public string ExportLabel => SelectedNode switch
+    {
+        FolderViewModel => "Export folder",
+        PhraseViewModel or ShortcutViewModel => "Export phrase",
+        _ => "Export all phrases",
+    };
 
     /// <summary>True when the library holds no phrases.</summary>
     public bool IsLibraryEmpty => PhraseCount == 0;
@@ -228,8 +266,10 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     /// <summary>Label of the pause button.</summary>
     public string PauseButtonText => IsPaused ? "Resume expansion" : "Pause expansion";
 
-    /// <summary>Status bar text for the phrase count.</summary>
-    public string PhraseCountText => PhraseCount == 1 ? "1 phrase" : string.Create(CultureInfo.InvariantCulture, $"{PhraseCount} phrases");
+    /// <summary>The phrase count above the list, for example "300 phrases" or "12 of 300 phrases" during a search.</summary>
+    public string PhraseCountText => PhraseSearch.Tokenize(SearchText).Length > 0
+        ? string.Create(CultureInfo.InvariantCulture, $"{MatchCount} of {PhraseCount} phrases")
+        : PhraseCount == 1 ? "1 phrase" : string.Create(CultureInfo.InvariantCulture, $"{PhraseCount} phrases");
 
     /// <summary>Status bar text for problems, empty when there are none.</summary>
     public string ProblemCountText => ProblemCount switch
@@ -273,7 +313,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     /// <returns>The state, for <see cref="RestoreViewState"/>.</returns>
     public MainViewState CaptureViewState()
     {
-        var expanded = AllNodes().Where(n => n.IsExpanded).Select(n => n.Id).ToHashSet();
+        // A search opens folders to show its matches; the user's own choice is the one from before it.
+        var expanded = _expandedBeforeSearch ?? AllNodes().Where(n => n.IsExpanded).Select(n => n.Id).ToHashSet();
         var selected = SelectedNode is ShortcutViewModel shortcut ? shortcut.Target.Id : SelectedNode?.Id;
         return new MainViewState(selected, expanded);
     }
@@ -303,6 +344,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     public void ReplaceLibrary(PhraseLibrary library)
     {
         ArgumentNullException.ThrowIfNull(library);
+        ClearSearch();
         BuildTree(LibrarySanitizer.Repair(library, _time.GetUtcNow()));
         _dirty = true;
         CommitNow();
@@ -542,7 +584,15 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         Unregister(node);
         RefreshUsage();
 
-        TreeNodeViewModel? next = index < siblings.Count ? siblings[index] : index - 1 >= MinimumIndex(siblings) ? siblings[index - 1] : node.Parent;
+        if (_expandedBeforeSearch is not null)
+        {
+            ApplyFilter();
+        }
+
+        // The nearest node that is shown: a search can hide the direct neighbours.
+        var next = siblings.Skip(index).FirstOrDefault(n => n.IsVisible)
+            ?? siblings.Take(index).Skip(MinimumIndex(siblings)).LastOrDefault(n => n.IsVisible)
+            ?? node.Parent;
         if (next is not null && next is not ShortcutFolderViewModel)
         {
             Select(next);
@@ -771,9 +821,20 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private void DismissBanner() => Banner = null;
 
-    partial void OnSelectedNodeChanged(TreeNodeViewModel? value)
+    partial void OnSelectedNodeChanged(TreeNodeViewModel? oldValue, TreeNodeViewModel? newValue)
     {
-        EditorPhrase = value switch
+        // A node without a row (hidden by a search, or scrolled away) has no list item that clears its flag.
+        if (oldValue is not null)
+        {
+            oldValue.IsSelected = false;
+        }
+
+        if (newValue is not null)
+        {
+            newValue.IsSelected = true;
+        }
+
+        EditorPhrase = newValue switch
         {
             PhraseViewModel phrase => phrase,
             ShortcutViewModel shortcut => shortcut.Target,
@@ -818,6 +879,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         }
 
         _dirty = true;
+        _filterStale = true;
         _commit.Request();
     }
 
@@ -952,22 +1014,48 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         Select(node);
     }
 
+    /// <summary>Clears selection flags that are not on <see cref="SelectedNode"/>; rebuilding list rows can set them.</summary>
+    internal void NormalizeSelection()
+    {
+        foreach (var node in AllNodes().Concat(Recent.Items).Concat(MostUsed.Items))
+        {
+            node.IsSelected = ReferenceEquals(node, SelectedNode);
+        }
+    }
+
     private void Select(TreeNodeViewModel node)
     {
-        for (var parent = node.Parent; parent is not null; parent = parent.Parent)
+        // A search can hide the node or its folders. Show them, so that the node has a row to select.
+        var changed = new List<FolderViewModel>();
+        var roots = false;
+        for (TreeNodeViewModel? current = node; current is not null; current = current.Parent)
         {
-            parent.IsExpanded = true;
-            parent.IsVisible = true;
+            if (!ReferenceEquals(current, node))
+            {
+                current.IsExpanded = true;
+            }
+
+            if (current.IsVisible)
+            {
+                continue;
+            }
+
+            current.IsVisible = true;
+            if (current.Parent is { } parent)
+            {
+                changed.Add(parent);
+            }
+            else
+            {
+                roots = true;
+            }
         }
 
-        if (SelectedNode is not null && !ReferenceEquals(SelectedNode, node))
-        {
-            SelectedNode.IsSelected = false;
-        }
-
-        node.IsVisible = true;
-        node.IsSelected = true;
         SelectedNode = node;
+        if (changed.Count > 0 || roots)
+        {
+            FilterChanged?.Invoke(this, new FilterChangedEventArgs(changed, roots, _expandedBeforeSearch is not null));
+        }
     }
 
     /// <summary>Every folder and phrase in the tree, plus the shortcut folders themselves (not their rows).</summary>
@@ -1014,46 +1102,111 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         return Walk(TreeRoots);
     }
 
+    /// <summary>
+    /// Marks which nodes match the search and reports the lists that changed. Hidden nodes get no row at all
+    /// (the window filters its lists by <see cref="TreeNodeViewModel.IsVisible"/>), so a search never builds
+    /// rows for the whole library.
+    /// </summary>
     private void ApplyFilter()
     {
         var tokens = PhraseSearch.Tokenize(SearchText);
         var searching = tokens.Length > 0;
+        if (!searching && _expandedBeforeSearch is null)
+        {
+            return;
+        }
+
+        if (searching)
+        {
+            _expandedBeforeSearch ??= AllNodes().Where(n => n.IsExpanded).Select(n => n.Id).ToHashSet();
+        }
+
+        // A longer version of the same query can only match fewer phrases, unless something was edited meanwhile.
+        var narrowing = searching && !_filterStale && _filteredQuery.Length > 0 && SearchText.StartsWith(_filteredQuery, StringComparison.Ordinal);
+        _filteredQuery = searching ? SearchText : string.Empty;
+        _filterStale = false;
+
+        var changed = new List<FolderViewModel>();
+        var rootsChanged = false;
+        var matches = 0;
+
+        bool Show(TreeNodeViewModel node, bool visible)
+        {
+            if (node.IsVisible != visible)
+            {
+                node.IsVisible = visible;
+                return true;
+            }
+
+            return false;
+        }
 
         bool Visit(TreeNodeViewModel node)
         {
             switch (node)
             {
                 case PhraseViewModel phrase:
-                    phrase.IsVisible = !searching || PhraseSearch.Matches((Phrase)phrase.ToModel(), tokens);
-                    return phrase.IsVisible;
-                case FolderViewModel folder:
-                    var any = false;
-                    foreach (var child in folder.Children)
+                    var match = !searching || ((phrase.IsVisible || !narrowing) && PhraseSearch.Matches(phrase.SearchText, tokens));
+                    if (!searching)
                     {
-                        any |= Visit(child);
+                        phrase.ReleaseSearchText();
                     }
 
-                    folder.IsVisible = !searching || any;
+                    matches += match ? 1 : 0;
+                    return Show(phrase, match);
+                case FolderViewModel folder:
+                    var childrenChanged = false;
+                    foreach (var child in folder.Children)
+                    {
+                        childrenChanged |= Visit(child);
+                    }
+
+                    if (childrenChanged)
+                    {
+                        changed.Add(folder);
+                    }
+
+                    var any = folder.Children.Any(c => c.IsVisible);
                     if (searching && any)
                     {
                         folder.IsExpanded = true;
                     }
 
-                    return folder.IsVisible;
+                    return Show(folder, !searching || any);
                 default:
-                    return true;
+                    return Show(node, !searching);
             }
         }
 
-        var anyVisible = false;
-        foreach (var node in TreeRoots.Where(n => n is not ShortcutFolderViewModel))
+        foreach (var node in TreeRoots)
         {
-            anyVisible |= Visit(node);
+            rootsChanged |= Visit(node);
         }
 
-        Recent.IsVisible = !searching;
-        MostUsed.IsVisible = !searching;
-        HasNoMatches = searching && !anyVisible;
+        if (!searching)
+        {
+            RestoreFolders(_expandedBeforeSearch!);
+            _expandedBeforeSearch = null;
+        }
+
+        MatchCount = matches;
+        HasNoMatches = searching && matches == 0;
+        FilterChanged?.Invoke(this, new FilterChangedEventArgs(changed, rootsChanged, searching));
+    }
+
+    /// <summary>Puts folders back as they were before a search, but keeps the folders of the selected node open.</summary>
+    /// <param name="expanded">Ids of the folders that were open.</param>
+    private void RestoreFolders(HashSet<Guid> expanded)
+    {
+        for (var parent = SelectedNode?.Parent; parent is not null; parent = parent.Parent)
+        {
+            expanded.Add(parent.Id);
+        }
+
+        foreach (var folder in AllNodes().OfType<FolderViewModel>())
+        {
+            folder.IsExpanded = expanded.Contains(folder.Id);
+        }
     }
 
     private void ApplyIssues(LibrarySnapshot snapshot)

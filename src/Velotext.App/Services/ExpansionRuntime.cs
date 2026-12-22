@@ -4,7 +4,6 @@
 using Microsoft.Extensions.Logging;
 using Microsoft.Win32;
 using Velotext.Core.Input;
-using Velotext.Core.Matching;
 using Velotext.Core.Model;
 using Velotext.Core.RichText;
 using Velotext.Core.Settings;
@@ -274,7 +273,7 @@ public sealed partial class ExpansionRuntime : IExpansionHost, ViewModels.IPause
 
     private void OnLibraryChanged(object? sender, LibrarySnapshot snapshot)
     {
-        _monitor?.UpdateTriggers(TriggerIndex.FromLibrary(snapshot.Library));
+        _monitor?.UpdateTriggers(snapshot.Triggers);
         _ = RegisterHotkeysAsync(snapshot.Library);
     }
 

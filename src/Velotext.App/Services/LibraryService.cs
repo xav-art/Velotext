@@ -1,8 +1,8 @@
 // Velotext: owns the phrase library: loading, validation, debounced crash-safe saving and change notification.
 // Copyright (c) 2026 Velotext contributors. Licensed under the MIT License.
 
-using System.Collections.Frozen;
 using Microsoft.Extensions.Logging;
+using Velotext.Core.Matching;
 using Velotext.Core.Model;
 using Velotext.Core.Storage;
 using Velotext.Core.Validation;
@@ -13,7 +13,8 @@ namespace Velotext.App.Services;
 /// <param name="Library">The library.</param>
 /// <param name="Phrases">Phrases by id.</param>
 /// <param name="Issues">Trigger problems, including hotkeys taken by other applications.</param>
-public sealed record LibrarySnapshot(PhraseLibrary Library, IReadOnlyDictionary<Guid, Phrase> Phrases, IReadOnlyList<TriggerIssue> Issues);
+/// <param name="Triggers">The typed-text triggers for the keyboard monitor, the same index that validation used.</param>
+public sealed record LibrarySnapshot(PhraseLibrary Library, IReadOnlyDictionary<Guid, Phrase> Phrases, IReadOnlyList<TriggerIssue> Issues, TriggerIndex Triggers);
 
 /// <summary>A hotkey that cannot be used, with the reason shown to the user.</summary>
 /// <param name="Gesture">The key combination.</param>
@@ -194,7 +195,8 @@ public sealed partial class LibraryService : IDisposable
 
     private static LibrarySnapshot Create(PhraseLibrary library, IReadOnlyList<HotkeyConflict> conflicts)
     {
-        var issues = TriggerValidator.Validate(library).ToList();
+        var triggers = TriggerIndex.FromLibrary(library);
+        var issues = TriggerValidator.Validate(library, triggers).ToList();
         if (conflicts.Count > 0)
         {
             foreach (var phrase in library.EnumeratePhrases())
@@ -211,8 +213,14 @@ public sealed partial class LibraryService : IDisposable
             }
         }
 
-        var phrases = library.EnumeratePhrases().GroupBy(p => p.Id).ToFrozenDictionary(g => g.Key, g => g.First());
-        return new LibrarySnapshot(library, phrases, issues);
+        // A plain dictionary: every edit builds a new one, and a frozen one costs more to build than its reads save.
+        var phrases = new Dictionary<Guid, Phrase>();
+        foreach (var phrase in library.EnumeratePhrases())
+        {
+            phrases.TryAdd(phrase.Id, phrase);
+        }
+
+        return new LibrarySnapshot(library, phrases, issues, triggers);
     }
 
     private LibrarySnapshot Publish(PhraseLibrary library)

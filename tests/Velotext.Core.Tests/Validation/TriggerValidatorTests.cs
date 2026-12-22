@@ -192,4 +192,62 @@ public sealed class TriggerValidatorTests
         Assert.Equal(2, issues.Count);
         Assert.Contains(issues, i => i.Message.StartsWith("This trigger does not fire.", StringComparison.Ordinal));
     }
+
+    /// <summary>The duplicate check looks triggers up instead of comparing every pair; both ways must agree on any library.</summary>
+    [Fact]
+    public void Duplicate_lookup_agrees_with_comparing_every_pair()
+    {
+        var random = new Random(20261222);
+        string[] texts = ["thx", "THX", "Thx", ";kr", ";KR", "æø", "ÆØ", "xthx"];
+        for (var round = 0; round < 400; round++)
+        {
+            var phrases = Enumerable.Range(0, random.Next(2, 14))
+                .Select(i => Build.Phrase("p" + i, new AutotextTrigger
+                {
+                    Text = texts[random.Next(texts.Length)],
+                    CaseSensitive = random.Next(2) == 0,
+                    Immediate = random.Next(3) > 0,
+                    WordStart = random.Next(2) == 0,
+                }))
+                .ToArray();
+
+            var expected = new List<(Guid Later, string Earlier, IssueSeverity Severity)>();
+            for (var i = 0; i < phrases.Length; i++)
+            {
+                for (var j = 0; j < i; j++)
+                {
+                    if (PairSeverity((AutotextTrigger)phrases[j].Triggers[0], (AutotextTrigger)phrases[i].Triggers[0]) is { } severity)
+                    {
+                        expected.Add((phrases[i].Id, phrases[j].Description, severity));
+                        break;
+                    }
+                }
+            }
+
+            var issues = TriggerValidator.Validate(Build.Library(phrases))
+                .Where(issue => !issue.Message.StartsWith("This trigger does not fire", StringComparison.Ordinal))
+                .ToList();
+
+            Assert.Equal(expected.Select(e => (e.Later, e.Severity)), issues.Select(i => (i.PhraseId, i.Severity)));
+            Assert.All(expected.Zip(issues), pair => Assert.Contains($"\"{pair.First.Earlier}\"", pair.Second.Message, StringComparison.Ordinal));
+        }
+    }
+
+    /// <summary>The rule for one pair, written out again from the specification: null means no overlap.</summary>
+    private static IssueSeverity? PairSeverity(AutotextTrigger earlier, AutotextTrigger later)
+    {
+        if (earlier.Immediate != later.Immediate || !string.Equals(earlier.Text, later.Text, StringComparison.OrdinalIgnoreCase))
+        {
+            return null;
+        }
+
+        var sameText = string.Equals(earlier.Text, later.Text, StringComparison.Ordinal);
+        if (earlier.CaseSensitive && later.CaseSensitive && !sameText)
+        {
+            return null;
+        }
+
+        var hidesEveryCasing = !earlier.CaseSensitive || later.CaseSensitive;
+        return hidesEveryCasing && (!earlier.WordStart || later.WordStart) ? IssueSeverity.Error : IssueSeverity.Warning;
+    }
 }

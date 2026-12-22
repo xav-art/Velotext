@@ -28,12 +28,28 @@ public static class PhraseSearch
     {
         ArgumentNullException.ThrowIfNull(phrase);
         ArgumentNullException.ThrowIfNull(tokens);
-        if (tokens.Count == 0)
-        {
-            return true;
-        }
+        return tokens.Count == 0 || Matches(TextOf(phrase), tokens);
+    }
 
-        var haystack = string.Join(
+    /// <summary>Returns true when every token appears in the searchable text of a phrase.</summary>
+    /// <param name="text">Text from <see cref="TextOf"/>.</param>
+    /// <param name="tokens">Tokens from <see cref="Tokenize"/>. An empty list matches everything.</param>
+    public static bool Matches(string text, IReadOnlyList<string> tokens)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        ArgumentNullException.ThrowIfNull(tokens);
+        return tokens.All(token => s_compare.IndexOf(text, token, Options) >= 0);
+    }
+
+    /// <summary>
+    /// The searchable text of a phrase: name, content and triggers. A caller that checks the same phrase for
+    /// each typed character can keep it instead of rendering the content again.
+    /// </summary>
+    /// <param name="phrase">The phrase.</param>
+    public static string TextOf(Phrase phrase)
+    {
+        ArgumentNullException.ThrowIfNull(phrase);
+        return string.Join(
             '\n',
             new[] { phrase.Description, PlainTextRenderer.Render(phrase.Content) }
                 .Concat(phrase.Triggers.Select(t => t switch
@@ -42,7 +58,5 @@ public static class PhraseSearch
                     HotkeyTrigger h => h.Gesture.ToString(),
                     _ => string.Empty,
                 })));
-
-        return tokens.All(token => s_compare.IndexOf(haystack, token, Options) >= 0);
     }
 }

@@ -285,7 +285,6 @@
               <Style TargetType="TreeViewItem" BasedOn="{StaticResource {x:Type TreeViewItem}}">
                 <Setter Property="IsSelected" Value="{Binding IsSelected, Mode=TwoWay}" />
                 <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
-                <Setter Property="Visibility" Value="{Binding IsVisible, Converter={StaticResource Visible}}" />
                 <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleName}" />
               </Style>
             </TreeView.ItemContainerStyle>

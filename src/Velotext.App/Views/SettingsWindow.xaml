@@ -59,7 +59,8 @@
       </StackPanel>
       <StackPanel Orientation="Horizontal">
         <ComboBox Width="260" IsEditable="True" ItemsSource="{Binding FontNames}" Text="{Binding FontName, UpdateSourceTrigger=LostFocus}"
-                  AutomationProperties.Name="Font" Margin="0,0,12,0" />
+                  AutomationProperties.Name="Font" Margin="0,0,12,0"
+                  GotKeyboardFocus="OnFontPickerUsed" DropDownOpened="OnFontPickerUsed" />
         <ComboBox Width="90" IsEditable="True" Text="{Binding FontSize, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="Size">
           <ComboBoxItem Content="9" />
           <ComboBoxItem Content="10" />

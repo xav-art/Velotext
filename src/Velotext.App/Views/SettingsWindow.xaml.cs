@@ -9,11 +9,15 @@ namespace Velotext.App.Views;
 /// <summary>The settings window. Changes apply immediately; there is no Save button.</summary>
 public sealed partial class SettingsWindow : Window
 {
+    private readonly SettingsViewModel _viewModel;
+
     /// <summary>Creates the window.</summary>
     /// <param name="viewModel">The settings view model.</param>
     public SettingsWindow(SettingsViewModel viewModel)
     {
         InitializeComponent();
-        DataContext = viewModel ?? throw new ArgumentNullException(nameof(viewModel));
+        DataContext = _viewModel = viewModel ?? throw new ArgumentNullException(nameof(viewModel));
     }
+
+    private void OnFontPickerUsed(object sender, EventArgs e) => _viewModel.LoadFontNames();
 }
